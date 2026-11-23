@@ -27,8 +27,33 @@ function getKey(){return apiKey}
 async function setKey(k){apiKey=k;try{k?localStorage.setItem(KEY_LS,k):localStorage.removeItem(KEY_LS)}catch(e){}
   if(fbUser){try{k?await keyDoc().set({type:"secret",key:k}):await keyDoc().delete()}catch(e){}}}
 window.keySyncs=()=>!!fbUser;
+/* Key type picks the provider: AIza… = Google Gemini (free tier), sk-ant… = Claude */
+window.keyProvider=k=>/^AIza/.test(k||"")?"Gemini של Google":"Claude";
+function parseJsonText(text){const m=String(text||"").match(/\{[\s\S]*\}/);if(!m)throw {code:"invalid_json"};return JSON.parse(m[0])}
+const GEMINI_MODELS=["gemini-flash-latest","gemini-2.5-flash","gemini-2.0-flash"];
+let geminiModel=null;
+async function geminiJson(prompt,key){
+  const models=geminiModel?[geminiModel]:GEMINI_MODELS;
+  for(const model of models){
+    let res;
+    try{res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"content-type":"application/json","x-goog-api-key":key},
+      body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json"}})})}
+    catch(e){throw {code:"network"}}
+    if(res.status===404)continue;
+    if(res.status===400||res.status===401||res.status===403){let t="";try{t=await res.text()}catch(e){}if(/API.?key|PERMISSION|API_KEY/i.test(t))throw {code:"bad_key"};throw {code:"api_error"}}
+    if(res.status===429)throw {code:"rate_limited"};
+    if(!res.ok)throw {code:"api_error"};
+    geminiModel=model;
+    const data=await res.json();
+    const text=((data.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||"").join("");
+    if(!text)throw {code:"refusal"};
+    return parseJsonText(text);
+  }
+  throw {code:"api_error"};
+}
 async function claudeJson(prompt){
   const key=getKey();if(!key)throw {code:"no_key"};
+  if(/^AIza/.test(key))return geminiJson(prompt,key);
   let res;
   try{res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2026-10-21","anthropic-beta":"server-side-fallback-2026-07-01","anthropic-dangerous-direct-browser-access":"true"},
     body:JSON.stringify({model:"claude-opus-5-5",max_tokens:4000,output_config:{effort:"low"},fallbacks:"default",
@@ -39,9 +64,7 @@ async function claudeJson(prompt){
   if(!res.ok)throw {code:"api_error"};
   const data=await res.json();
   if(data.stop_reason==="refusal")throw {code:"refusal"};
-  const text=(data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("");
-  const m=text.match(/\{[\s\S]*\}/);if(!m)throw {code:"invalid_json"};
-  return JSON.parse(m[0]);
+  return parseJsonText((data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join(""));
 }
 window.claude={use:async n=>{
   if(n==="sample")return {json:claudeJson};
@@ -95,8 +118,9 @@ const _setSync=setSync;
 setSync=function(m){_setSync(m);const c=document.getElementById("sync");if(!c)return;c.style.cursor="pointer";c.onclick=openSettings;if(m==="local"&&fb&&!fbUser){c.textContent="התחברי לסנכרון";c.title="לחיצה פותחת התחברות"}};
 setSync(S.mode);
 errMsg=function(e){
-  if(e&&e.code==="no_key")return "התכונה הזאת עובדת עם מפתח Claude. אפשר להוסיף אותו בהגדרות (⚙ למעלה).";
-  if(e&&e.code==="bad_key")return "מפתח ה־Claude לא תקין. בדקי אותו בהגדרות (⚙).";
+  if(e&&e.code==="no_key")return "התכונה הזאת עובדת עם מפתח AI. אפשר להוסיף מפתח Gemini חינמי בהגדרות (⚙ למעלה).";
+  if(e&&e.code==="bad_key")return "מפתח ה־AI לא תקין. בדקי אותו בהגדרות (⚙).";
+  if(e&&e.code==="rate_limited")return "הגעת למגבלת השימוש החינמית לרגע זה. נסי שוב בעוד דקה.";
   if(e&&e.code==="network")return "אין חיבור לאינטרנט, או ששירות התרגום לא זמין. נסי שוב.";
   return _errMsg(e);
 };
