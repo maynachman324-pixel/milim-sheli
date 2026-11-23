@@ -1293,23 +1293,25 @@ async function doImport(text,stEl){
 function openSettings(){
   const st=!!window.STANDALONE,key=st?getKey():"";
   openSheet(`<div class="row"><h2 class="grow">הגדרות וגיבוי</h2><button class="icon-btn" id="e-x" aria-label="סגירה">✕</button></div>
+    ${window.accountHtml?window.accountHtml():""}
     ${st?`<div class="stack" style="gap:8px"><div class="label">תרגום חכם עם Claude</div>
       <div class="small muted">${key?"המפתח שמור. התרגום מתאים להקשר, עם ביטויים שימושיים, תרגול לפי משפט, שאלות על חוקים וספרונים חדשים.":"בלי מפתח, התרגום נעשה בשירות תרגום חינמי ופשוט יותר: בלי ביטויים שימושיים ובלי התאמה להקשר. עם מפתח של Claude כל התכונות עובדות."}</div>
       <input id="k" type="password" dir="ltr" autocomplete="off" placeholder="sk-ant-..." value="${esc(key)}">
       <div class="row"><button class="primary" id="k-save">שמירת המפתח</button>${key?`<button class="danger" id="k-clear">מחיקת המפתח</button>`:""}</div>
-      <div class="small muted">המפתח נשמר רק בדפדפן הזה ונשלח רק ל־api.anthropic.com. את מפתח יוצרים ב־platform.claude.com, והתשלום הוא לפי שימוש.</div></div>`:""}
+      <div class="small muted">${window.keySyncs&&window.keySyncs()?"המפתח נשמר בחשבון שלך ועובר לבד לכל המכשירים שמחוברים אליו. הוא נשלח רק ל־api.anthropic.com.":"המפתח נשמר רק בדפדפן הזה ונשלח רק ל־api.anthropic.com."} את המפתח יוצרים ב־platform.claude.com, והתשלום הוא לפי שימוש.</div></div>`:""}
     <div class="stack" style="gap:8px"><div class="label">גיבוי והעברה</div>
       <div class="small muted">${st?"המילים נשמרות בדפדפן הזה. כדאי לייצא גיבוי מדי פעם. כדי להעביר מילים מהגרסה ב־claude.ai, מייצאים שם ומייבאים כאן.":"ייצוא שומר קובץ עם כל המילים, החוקים והספרונים שלך. אפשר לייבא אותו בגרסה העצמאית של האפליקציה, או לשמור כגיבוי."}</div>
       <div class="row"><button id="ex">ייצוא לקובץ</button><button id="im-btn">ייבוא מקובץ</button><input type="file" id="im" accept=".json,application/json" hidden></div>
       <details><summary class="small" style="cursor:pointer;color:var(--accent)">ייבוא מטקסט מודבק</summary><textarea id="im-txt" dir="ltr" placeholder="{...}"></textarea><button id="im-go" style="margin-top:6px">ייבוא</button></details>
       <div id="set-st"></div></div>`,()=>{
     $("#e-x").onclick=closeSheet;const stEl=$("#set-st");
+    if(window.accountBind)window.accountBind();
     $("#ex").onclick=()=>doExport(stEl);
     $("#im-btn").onclick=()=>$("#im").click();
     $("#im").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>doImport(String(r.result),stEl);r.readAsText(f)};
     $("#im-go").onclick=()=>doImport($("#im-txt").value,stEl);
-    const ks=$("#k-save");if(ks)ks.onclick=()=>{setKey($("#k").value.trim());toast("המפתח נשמר");closeSheet();rerenderSoft();if(current==="practice"&&!game)viewPractice()};
-    const kc=$("#k-clear");if(kc)kc.onclick=()=>{setKey("");toast("המפתח נמחק");closeSheet()};
+    const ks=$("#k-save");if(ks)ks.onclick=async()=>{await setKey($("#k").value.trim());toast("המפתח נשמר");closeSheet();rerenderSoft();if(current==="practice"&&!game)viewPractice()};
+    const kc=$("#k-clear");if(kc)kc.onclick=async()=>{await setKey("");toast("המפתח נמחק");closeSheet()};
   });
 }
 $("#settings-btn").onclick=openSettings;
