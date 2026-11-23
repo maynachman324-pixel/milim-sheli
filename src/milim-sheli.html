@@ -1,0 +1,1319 @@
+<title>מילים שלי</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@500;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+/* Layout: a pocket notebook. One column, max 720px, tabs pinned to the bottom like a phone app; highlighter yellow marks what is saved. */
+:root{
+  --paper:#F5F7FB; --card:#FFFFFF; --ink:#1B2643; --muted:#5C6684; --line:#DCE1EC;
+  --accent:#2F55D4; --accent-soft:#E6ECFF; --marker:#FFE066; --marker-ink:#3A2F00;
+  --good:#1F8A5B; --good-soft:#E2F5EC; --bad:#C2413A; --bad-soft:#FBE7E5;
+  --f-ui:"Assistant","Segoe UI",Arial,sans-serif;
+  --f-display:"Frank Ruhl Libre","Times New Roman",serif;
+  --f-en:"Literata",Georgia,"Times New Roman",serif;
+  --r:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0F1424; --card:#171E33; --ink:#E8ECF7; --muted:#9AA4C2; --line:#2A3350;
+  --accent:#8EA8FF; --accent-soft:#232E55; --marker:#6B5A12; --marker-ink:#FFF3C2;
+  --good:#5BD49B; --good-soft:#143326; --bad:#FF8A80; --bad-soft:#3A1A1A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#0F1424; --card:#171E33; --ink:#E8ECF7; --muted:#9AA4C2; --line:#2A3350;
+  --accent:#8EA8FF; --accent-soft:#232E55; --marker:#6B5A12; --marker-ink:#FFF3C2;
+  --good:#5BD49B; --good-soft:#143326; --bad:#FF8A80; --bad-soft:#3A1A1A; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--paper);color:var(--ink)}
+body{font-family:var(--f-ui);font-size:17px;line-height:1.5;direction:rtl}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px calc(96px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:1.9rem}
+h2{font-size:1.35rem}
+h3{font-size:1.1rem}
+.en{font-family:var(--f-en);direction:ltr;unicode-bidi:isolate}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+.stack{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+header.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px}
+.brand small{display:block;font-family:var(--f-ui);font-size:.85rem;color:var(--muted);font-weight:400}
+.sync{font-size:.78rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+input[type=text],textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:90px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible,.chip:focus-visible{outline:3px solid var(--accent-soft);border-color:var(--accent);outline-offset:1px}
+.big-input{font-size:1.25rem;padding:14px 14px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:700}
+button.ghost{background:transparent;border-color:transparent;color:var(--accent);padding:6px 8px}
+button.danger{color:var(--bad);border-color:var(--bad-soft)}
+button:disabled{opacity:.5;cursor:default}
+.icon-btn{border:none;background:transparent;padding:4px 8px;color:var(--accent);font-size:1.1rem;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;cursor:pointer;user-select:none;font-size:.98rem}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+.chip .tick{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--muted);display:inline-grid;place-items:center;font-size:11px;flex:none}
+.chip.on .tick{background:var(--accent);border-color:var(--accent);color:var(--card)}
+.badge{font-size:.72rem;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap;background:var(--accent);color:var(--card)}
+.badge.saved{background:var(--marker);color:var(--marker-ink)}
+.badge.own{background:var(--good-soft);color:var(--good)}
+.chip .note{font-weight:400;color:var(--muted);font-size:.82rem}
+.label{font-size:.8rem;letter-spacing:.04em;color:var(--muted);font-weight:700}
+.result-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.term{font-size:1.6rem;font-weight:600}
+.pos{font-size:.82rem;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.mark{background:linear-gradient(transparent 40%,var(--marker) 40%,var(--marker) 90%,transparent 90%);color:inherit}
+.known{background:var(--accent-soft);border-radius:10px;padding:8px 12px;font-size:.95rem}
+.phrase{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+.phrase:first-of-type{border-top:none}
+.box{width:20px;height:20px;border:1.5px solid var(--muted);border-radius:5px;display:grid;place-items:center;flex:none;font-size:13px}
+.phrase.on .box{background:var(--accent);border-color:var(--accent);color:var(--card)}
+.phrase .he{color:var(--muted)}
+.list{display:flex;flex-direction:column}
+.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 4px;border-top:1px solid var(--line);cursor:pointer}
+.item:first-child{border-top:none}
+.item .en{font-size:1.05rem}
+.item .tr{color:var(--muted);text-align:left;min-width:0}
+.dots{display:inline-flex;gap:3px;margin-inline-start:8px;vertical-align:middle}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.dots i.f{background:var(--good)}
+.empty{text-align:center;padding:24px 8px;color:var(--muted)}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spinner{animation-duration:3s}.flash{animation:none!important}}
+nav.tabs{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:20;padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+nav.tabs .in{display:grid;grid-template-columns:repeat(5,1fr);width:100%;max-width:720px}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 9px;color:var(--muted);text-decoration:none;font-size:.78rem;font-weight:600}
+nav.tabs a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs a[aria-current="page"]{color:var(--accent)}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.game{text-align:right;padding:14px;border-radius:var(--r);display:flex;flex-direction:column;gap:4px}
+.game b{font-size:1.05rem}
+.game span{font-size:.85rem;color:var(--muted)}
+.game.on{border-color:var(--accent);background:var(--accent-soft)}
+.lat{direction:ltr;unicode-bidi:isolate}
+.seg{align-self:flex-start;display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:none;border-radius:0;padding:7px 12px;background:var(--card)}
+.seg button.on{background:var(--accent);color:var(--card);font-weight:700}
+.flash-card{min-height:190px;display:grid;place-items:center;text-align:center;cursor:pointer;padding:24px}
+.flash-card .q{font-size:1.9rem}
+.flash-card .a{font-size:1.35rem;margin-top:10px}
+.prompt-word{font-size:1.8rem;text-align:center;padding:10px 0}
+.feedback{border-radius:10px;padding:10px 12px}
+.feedback.ok{background:var(--good-soft);color:var(--good)}
+.feedback.no{background:var(--bad-soft);color:var(--bad)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:420px){.opts{grid-template-columns:1fr}}
+.opts button{padding:14px 10px;font-size:1.05rem}
+.opts button.right{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.opts button.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.score{font-variant-numeric:tabular-nums}
+.rule h3{margin-bottom:4px}
+.rule .body{white-space:pre-wrap}
+.rule .ex{white-space:pre-wrap;font-family:var(--f-en);direction:ltr;text-align:left;border-inline-start:3px solid var(--marker);padding:6px 10px;margin-top:8px;background:var(--paper);border-radius:6px}
+.levels{display:flex;flex-wrap:wrap;gap:6px}
+.lvl{font-weight:700;font-variant-numeric:tabular-nums;font-size:.8rem;border-radius:6px;padding:1px 7px;border:1.5px solid var(--line)}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.book{text-align:right;padding:14px;display:flex;flex-direction:column;gap:6px;border-radius:var(--r);min-height:120px}
+.book .t{font-family:var(--f-en);font-size:1.1rem;font-weight:600;direction:ltr;text-align:left}
+.book .h{color:var(--muted);font-size:.9rem}
+.reader{font-family:var(--f-en);direction:ltr;text-align:left;font-size:1.15rem;line-height:1.85;max-width:62ch}
+.reader p{margin:0 0 1em}
+.reader .w{cursor:pointer;border-radius:3px}
+.reader .w:hover{background:var(--accent-soft)}
+.reader .w.saved{background:linear-gradient(transparent 55%,var(--marker) 55%)}
+.reader .w.sel{background:var(--accent);color:var(--card)}
+.sheet-bg{position:fixed;inset:0;background:rgba(10,15,30,.35);z-index:30}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--card);border-top:1px solid var(--line);border-radius:16px 16px 0 0;max-height:82vh;overflow:auto;padding-block:18px calc(18px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));box-shadow:0 -8px 30px rgba(10,15,30,.18)}
+.sheet .in{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:10px;z-index:40;font-size:.95rem;max-width:90vw}
+.speak{font-size:1rem}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1 class="brand">מילים שלי<small>אוצר המילים האישי שלך באנגלית</small></h1>
+    <span class="row" style="gap:4px;flex-wrap:nowrap"><span class="sync" id="sync">טוען…</span><button class="icon-btn" id="settings-btn" aria-label="הגדרות וגיבוי" title="הגדרות וגיבוי">⚙</button></span>
+  </header>
+  <main id="view"></main>
+</div>
+
+<nav class="tabs" aria-label="ניווט">
+  <div class="in">
+    <a href="#lookup" data-tab="lookup"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>תרגום</a>
+    <a href="#words" data-tab="words"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>המילים שלי</a>
+    <a href="#practice" data-tab="practice"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/></svg>תרגול</a>
+    <a href="#rules" data-tab="rules"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg>חוקים</a>
+    <a href="#read" data-tab="read"><svg viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/></svg>קריאה</a>
+  </div>
+</nav>
+<div id="sheet-root"></div>
+
+<script>
+/* ============ STORIES (built-in library) ============ */
+const BOOKS = [
+{id:"b-red",level:"A1",title:"Little Red Riding Hood",he:"כיפה אדומה",text:`There is a little girl. She has a red hood. Everyone calls her Little Red Riding Hood.
+
+One day her mother says, "Your grandmother is sick. Please take this basket to her. Do not stop in the forest."
+
+The girl walks into the forest. The sun is warm and the flowers are pretty. A big wolf comes out from behind a tree. "Hello, little girl. Where are you going?" he asks.
+
+"I am going to my grandmother's house," she says.
+
+The wolf runs fast. He gets to the house first. He puts on Grandmother's night cap and gets into her bed.
+
+Little Red Riding Hood comes in. "Grandmother, what big eyes you have!"
+"All the better to see you with," says the wolf.
+"Grandmother, what big teeth you have!"
+"All the better to eat you with!"
+
+A woodcutter hears her shout. He runs into the house and the wolf runs away. Grandmother is safe in the cupboard. They all sit down and eat cake together.`},
+{id:"b-pigs",level:"A1",title:"The Three Little Pigs",he:"שלושת החזירונים",text:`Three little pigs leave home. Each pig wants a house.
+
+The first pig is lazy. He builds a house of straw. The second pig builds a house of sticks. The third pig works hard. He builds a house of bricks.
+
+A hungry wolf comes to the straw house. "Little pig, let me come in!"
+"No, no, not by the hair on my chin!"
+"Then I will huff and I will puff and I will blow your house down!" The wolf blows, and the straw house falls down. The pig runs to his brother.
+
+The wolf comes to the house of sticks. He blows again. The sticks fall down. The two pigs run to the brick house.
+
+The wolf huffs and puffs. He blows and blows, but the brick house does not move. He climbs onto the roof and goes down the chimney. Splash! He falls into a pot of hot water. He jumps out and runs away. He never comes back.
+
+The three pigs live happily in the strong brick house.`},
+{id:"b-peter",level:"A2",title:"The Tale of Peter Rabbit",he:"פיטר הארנב",text:`Once upon a time there were four little rabbits: Flopsy, Mopsy, Cotton-tail and Peter. They lived with their mother under the root of a very big tree.
+
+One morning their mother said, "You may go into the fields, but don't go into Mr. McGregor's garden. Your father had an accident there."
+
+Flopsy, Mopsy and Cotton-tail were good little rabbits. They went down the lane to pick blackberries. But Peter, who was very naughty, ran straight to Mr. McGregor's garden and squeezed under the gate.
+
+First he ate some lettuces, then some beans, and then some radishes. Then, feeling rather sick, he went to look for some parsley. But round the end of a cucumber frame, whom should he meet but Mr. McGregor!
+
+Mr. McGregor jumped up and ran after him, shouting "Stop, thief!" Peter was terribly frightened. He lost one of his shoes among the cabbages and the other among the potatoes. His blue jacket with brass buttons got caught in a net.
+
+At last Peter found the gate, slipped underneath, and ran home without stopping. He was so tired that he lay down on the soft sand floor of the rabbit hole. His mother put him to bed and gave him a cup of camomile tea. Flopsy, Mopsy and Cotton-tail had bread and milk and blackberries for supper.`},
+{id:"b-gold",level:"A2",title:"Goldilocks and the Three Bears",he:"זהבה ושלושת הדובים",text:`Three bears lived in a small house in the woods: a big father bear, a middle-sized mother bear and a tiny baby bear. One morning they made porridge, but it was too hot, so they went for a walk while it cooled down.
+
+A girl called Goldilocks was walking past. She saw the open door and went inside. On the table there were three bowls. The big bowl was too hot. The middle bowl was too cold. The small bowl was just right, so she ate it all up.
+
+Then she tried the chairs. The big chair was too hard and the middle chair was too soft. The small chair was just right, but she sat on it so heavily that it broke.
+
+Feeling sleepy, she went upstairs. The big bed was too high and the middle bed was too low, but the small bed was just right. She fell asleep at once.
+
+When the bears came home, Baby Bear cried, "Someone has eaten my porridge, and broken my chair, and here she is, sleeping in my bed!" Goldilocks woke up, saw three bears looking at her, jumped out of the window and ran all the way home. She never went into a stranger's house again.`},
+{id:"b-alice",level:"B1",title:"Alice: Down the Rabbit Hole",he:"אליס בארץ הפלאות",text:`Alice was beginning to get very tired of sitting by her sister on the riverbank with nothing to do. Once or twice she had looked into the book her sister was reading, but it had no pictures or conversations in it. "And what is the use of a book," thought Alice, "without pictures or conversations?"
+
+Suddenly a White Rabbit with pink eyes ran close by her. There was nothing very remarkable in that, but when the Rabbit actually took a watch out of its waistcoat pocket, looked at it, and hurried on, saying "Oh dear! I shall be late!", Alice jumped to her feet. She had never before seen a rabbit with a waistcoat or a watch.
+
+Burning with curiosity, she ran across the field after it and was just in time to see it pop down a large rabbit hole under the hedge. In another moment, down went Alice after it, never once considering how in the world she was going to get out again.
+
+The hole went straight on like a tunnel and then dipped suddenly down, so suddenly that Alice had no time to stop herself before she found herself falling down a very deep well. Either the well was very deep, or she fell very slowly, for she had plenty of time to look around her and wonder what was going to happen next.
+
+Down, down, down. Would the fall never come to an end? Then, thump! She landed on a heap of sticks and dry leaves, and the fall was over. She was not hurt in the slightest, and she jumped up just in time to see the White Rabbit disappear around a corner, still complaining about how late it was getting.`},
+{id:"b-duck",level:"B1",title:"The Ugly Duckling",he:"הברווזון המכוער",text:`It was summer in the countryside, and a mother duck was sitting on her nest, waiting for her eggs to hatch. One by one, the little ducklings broke out of their shells, small, yellow and fluffy. But the last egg, the biggest one, took much longer. When it finally cracked, out came a large grey bird that looked nothing like the others.
+
+"What an ugly duckling," said the other animals in the farmyard. The ducks bit him, the hens pecked him, and even the girl who fed the birds pushed him away with her foot. His brothers and sisters said they wished a cat would catch him.
+
+At last the poor duckling could bear it no longer, and he ran away. He spent a long, lonely autumn in the marshes, hiding among the reeds. When winter came, the water froze around him, and he nearly died of cold before a farmer found him and carried him home.
+
+When spring returned, the duckling found that his wings had grown strong. He flew to a beautiful garden with a lake, where three magnificent white swans were swimming. "I will fly to them," he thought, "even if they chase me away." But as he bent his head towards the water, he saw his own reflection. He was no longer a clumsy grey bird. He was a swan.
+
+The other swans swam around him and touched him gently with their beaks, and children on the shore cried, "Look, there is a new one, and he is the most beautiful of all!"`},
+{id:"b-prince",level:"B2",title:"The Happy Prince",he:"הנסיך המאושר",text:`High above the city, on a tall column, stood the statue of the Happy Prince. He was gilded all over with thin leaves of fine gold; for eyes he had two bright sapphires, and a large red ruby glowed on his sword-hilt. Everyone admired him enormously.
+
+One night a little Swallow, who had stayed behind when his friends flew south to Egypt, landed between the statue's feet to rest. Just as he was putting his head under his wing, a large drop of water fell on him. "How curious," he said, "there is not a single cloud in the sky." Then another drop fell, and he looked up and saw that the eyes of the Happy Prince were filled with tears.
+
+"When I was alive and had a human heart," the statue explained, "I lived in a palace where sorrow was not allowed to enter. Now that I am set up here so high, I can see all the ugliness and misery of my city, and though my heart is made of lead, I cannot help weeping."
+
+The Prince begged the Swallow to postpone his journey for one night and carry the ruby to a poor seamstress whose little boy lay ill with a fever. The Swallow reluctantly agreed. The next night the Prince asked him to take one of his sapphire eyes to a young writer too cold to finish his play, and the following night the other to a little match-girl who had dropped her matches in the gutter.
+
+"Now you are blind," said the Swallow, "so I will stay with you always." Day after day he flew over the city and told the Prince what he saw, and leaf by leaf he carried away the gold to the poor. But the snow came, and then the frost, and the faithful little Swallow grew weaker and weaker. At last he kissed the Prince on the lips and fell down dead at his feet. At that moment a strange crack sounded inside the statue, as if something had broken. The leaden heart had snapped in two.`},
+{id:"b-magi",level:"C1",title:"The Gift of the Magi",he:"מתנת החכמים",text:`One dollar and eighty-seven cents. That was all, and sixty cents of it was in pennies, saved one and two at a time by bargaining with the grocer until one's cheeks burned with the silent imputation of stinginess. Three times Della counted it. One dollar and eighty-seven cents. And the next day would be Christmas.
+
+There was clearly nothing to do but flop down on the shabby little couch and howl, which Della did. Life, she reflected, is made up of sobs, sniffles and smiles, with sniffles predominating.
+
+Now, there were two possessions of the Dillingham Youngs in which they both took a mighty pride. One was Jim's gold watch that had been his father's and his grandfather's. The other was Della's hair, which rippled and shone about her like a cascade of brown waters, reaching below her knee.
+
+Della stood before the mirror for a long moment; her eyes were shining brilliantly, but her face had lost its colour within twenty seconds. Then, with a whirl of skirts, she was out of the door and down the stairs to a shop whose sign read: "Mme. Sofronie. Hair Goods of All Kinds." Twenty dollars, the woman said, lifting the mass with a practised hand.
+
+For the next two hours Della ransacked the stores for Jim's present, and at last she found it: a platinum fob chain, simple and chaste in design, worthy of The Watch. When Jim came home that evening, he stopped inside the door, his eyes fixed upon Della with an expression she could not read. Slowly he drew a package from his overcoat. Inside lay the set of combs that Della had worshipped for so long in a Broadway window: pure tortoiseshell, with jewelled rims. He had sold his watch to buy them.
+
+Two foolish children, the narrator concludes, who most unwisely sacrificed for each other the greatest treasures of their house. And yet, of all who give gifts, these two were the wisest. They are the magi.`},
+{id:"b-emperor",level:"C2",title:"The Emperor's New Clothes",he:"בגדי המלך החדשים",text:`Many years ago there reigned an emperor so inordinately fond of new clothes that he squandered the better part of his treasury on finery. He was indifferent to his soldiers, scornful of the theatre, and roused himself to drive through the city only when it afforded him an opportunity to parade a newly acquired garment.
+
+One day two swindlers arrived in the capital, passing themselves off as weavers of unrivalled skill. They claimed to produce a fabric not merely exquisite in colour and pattern but endowed with a remarkable property: it was imperceptible to anyone who was unfit for his office or irredeemably stupid. The emperor, captivated by the prospect of distinguishing the wise from the foolish among his ministers, advanced them a substantial sum, and they set up two looms and feigned to be working assiduously at them, though there was not a single thread on either.
+
+Before long the emperor dispatched his venerable old minister to inspect their progress. Staring at the empty looms, the old man was aghast, yet he dared not confess that he saw nothing, lest he be deemed incompetent. Instead he lavished praise on the intricate design, and the swindlers duly noted every detail of his description. A second official fared no better, and soon the whole city was abuzz with talk of the extraordinary cloth.
+
+On the day of the grand procession the emperor was ceremoniously disrobed and dressed, garment by imaginary garment, while his courtiers vied with one another in extolling the elegance of the cut. Not one of them would concede that he saw nothing, for that would have amounted to an admission of his own ineptitude.
+
+So the emperor marched beneath his canopy, and the crowds lining the streets cheered with conspicuous enthusiasm, until a small child, unencumbered by any such anxieties, piped up: "But he hasn't got anything on!" The remark rippled through the throng, and at length the entire populace was crying out the same. The emperor flinched, for he suspected they were right; yet he reasoned that the procession must go on, and so he held himself more stiffly than ever, while his chamberlains walked behind him bearing a train that did not exist.`},
+
+/* ---- A1 ---- */
+{id:"b-ginger",level:"A1",title:"The Gingerbread Man",he:"איש הג'ינג'ר",text:`An old woman makes a cake. It is a little man. He has two eyes, a big smile and three buttons. She puts him in the oven.
+
+She opens the oven. The Gingerbread Man jumps out and runs away! "Stop! Stop!" says the old woman. But he does not stop.
+
+"Run, run, as fast as you can! You can't catch me, I'm the Gingerbread Man!"
+
+He runs past a cow. "Stop! I want to eat you!" says the cow. He runs past a horse. "Stop! I want to eat you!" says the horse. But he is fast. Nobody can catch him.
+
+Then he comes to a river. He cannot swim. A fox is there. "Jump on my back," says the fox. "I can help you."
+
+The Gingerbread Man jumps on the fox's back. The water is high. "Jump on my head," says the fox. He jumps on the fox's head. Then the fox opens his mouth. Snap! That is the end of the Gingerbread Man.`},
+{id:"b-hare",level:"A1",title:"The Tortoise and the Hare",he:"הצב והארנבת",text:`A hare is very fast. He likes to laugh at the other animals. "You are so slow!" he says to the tortoise. "Look at your short legs!"
+
+The tortoise is not angry. "Let's have a race," he says.
+
+All the animals come to watch. The fox says, "One, two, three, go!" The hare runs very fast. Soon he cannot see the tortoise. "I have a lot of time," he thinks. "I can sleep under this tree." He closes his eyes and goes to sleep.
+
+The tortoise walks and walks. He is slow, but he does not stop. He walks past the tree. The hare is still asleep.
+
+Later the hare wakes up. He runs to the finish. But the tortoise is there first! All the animals are happy and they clap for the tortoise.
+
+Slow and steady wins the race.`},
+{id:"b-lion",level:"A1",title:"The Lion and the Mouse",he:"האריה והעכבר",text:`A big lion is asleep in the sun. A little mouse runs over his nose. The lion wakes up. He is angry. He puts his big paw on the mouse.
+
+"Please don't eat me!" says the mouse. "Let me go. One day I can help you."
+
+The lion laughs. "You are so small. How can you help me?" But he is not hungry, so he lets the mouse go.
+
+A few days later, the lion walks in the forest. Some hunters have a net. The lion falls into the net. He cannot get out. He roars and roars.
+
+The little mouse hears the lion. She runs to the net. She bites the ropes with her small, sharp teeth. She bites and bites. Soon there is a big hole, and the lion is free.
+
+"Thank you, little mouse," says the lion. "You are small, but you are a good friend."`},
+
+/* ---- A2 ---- */
+{id:"b-jack",level:"A2",title:"Jack and the Beanstalk",he:"ג'ק ואפון הפלא",text:`Jack lived with his mother in a small house. They were very poor, and one day they had no food left. "Take our cow to the market and sell her," said his mother.
+
+On the way, Jack met a strange old man. "I will give you five magic beans for your cow," the man said. Jack agreed. When he got home, his mother was so angry that she threw the beans out of the window.
+
+The next morning, Jack looked outside. A giant beanstalk was growing up into the clouds! Jack climbed and climbed until he reached the top. There he found an enormous castle.
+
+Inside lived a giant and his wife. "Fee-fi-fo-fum!" the giant shouted. "I smell a boy!" Jack hid in the kitchen. He watched the giant count his gold coins and then fall asleep. Quietly, Jack took a bag of gold and climbed down.
+
+Later Jack went back two more times. He took a hen that laid golden eggs and a magic harp that could sing. But the harp cried, "Master! Master!" and the giant woke up and ran after him.
+
+Jack climbed down as fast as he could. "Mother, bring the axe!" he shouted. He cut the beanstalk, and the giant fell down and was never seen again. Jack and his mother were never poor again.`},
+{id:"b-hansel",level:"A2",title:"Hansel and Gretel",he:"עמי ותמי",text:`Hansel and Gretel lived near a big forest with their father and their stepmother. The family was very poor. One night the children heard their stepmother say, "Tomorrow we must leave the children in the forest."
+
+The next day, Hansel dropped small pieces of bread on the path. But when night came, the birds had eaten all the bread. The children were lost.
+
+After three days, they found a little house made of gingerbread, with windows of sugar and a roof of cake. They were so hungry that they started to eat it. Suddenly the door opened, and an old woman came out. "Come in, my dears," she said with a smile.
+
+But the old woman was a wicked witch. She locked Hansel in a cage. "I will make you fat, and then I will eat you!" she said. Every day she gave him lots of food, and Gretel had to cook and clean.
+
+One day the witch lit the big oven. "Gretel, look inside and see if it is hot," she said. "I don't know how," said Gretel. "Silly girl!" said the witch, and she put her own head into the oven. Gretel pushed her in and shut the door.
+
+Gretel opened the cage, and the children found boxes full of jewels in the house. They found their way home, where their father was waiting. The stepmother was gone, and they lived happily together.`},
+{id:"b-pinocchio",level:"A2",title:"Pinocchio",he:"פינוקיו",text:`An old man called Geppetto made puppets out of wood. He had no children, and he often felt lonely. One day he made a little wooden boy and called him Pinocchio. That night a kind fairy with blue hair touched the puppet with her wand, and Pinocchio could walk and talk.
+
+"If you are good, brave and honest," said the fairy, "one day you will become a real boy."
+
+Geppetto sold his only coat to buy Pinocchio a school book. But on the way to school, Pinocchio saw a puppet show and sold the book for a ticket. Later he met a fox and a cat, who told him lies and stole his money.
+
+When the fairy asked him what had happened, Pinocchio told a lie, and his nose grew longer. He told another lie, and his nose grew longer again. "Lies are easy to see," said the fairy, "because they are as plain as the nose on your face."
+
+Pinocchio did many silly things. He went to the Land of Toys, where boys played all day, and he turned into a donkey! At last he escaped into the sea, and there he found Geppetto inside a giant fish. Pinocchio helped his father swim out to the shore.
+
+After that, Pinocchio worked hard every day to take care of Geppetto. One morning he woke up and looked in the mirror. He was not a puppet any more. He was a real boy.`},
+
+/* ---- B1 ---- */
+{id:"b-cinderella",level:"B1",title:"Cinderella",he:"סינדרלה",text:`Once there was a kind young girl whose mother had died. Her father married again, but her new stepmother was cruel, and she had two daughters who were just as unkind. They made the girl do all the cooking and cleaning, and she had to sleep by the fireplace in the kitchen. Because she was always covered in cinders, they called her Cinderella.
+
+One day an invitation arrived from the palace. The king was holding a great ball so that the prince could choose a wife. The stepsisters spent weeks preparing their dresses, but when Cinderella asked if she could go too, they just laughed at her.
+
+On the night of the ball, Cinderella sat alone in the kitchen, crying. Suddenly a light filled the room, and her fairy godmother appeared. With a wave of her wand, she turned a pumpkin into a golden coach, six mice into white horses, and Cinderella's old clothes into a beautiful silver dress. On her feet were two delicate glass slippers. "But remember," said the fairy, "you must leave before midnight, because then the magic will end."
+
+At the ball, the prince danced with Cinderella all evening and did not look at anyone else. She was so happy that she forgot the time. When the clock began to strike twelve, she ran out of the palace and lost one of her glass slippers on the stairs.
+
+The prince decided to marry the girl whose foot fitted the slipper. His servants travelled across the kingdom, and every young woman tried it on. The stepsisters pushed and pulled, but their feet were far too big. Then Cinderella stepped forward, and the slipper fitted perfectly. Soon afterwards, she and the prince were married.`},
+{id:"b-snow",level:"B1",title:"Snow White",he:"שלגיה",text:`Long ago, a queen sat sewing by a window while snow fell outside. She pricked her finger, and three drops of blood fell onto the snow. "I wish I had a child with skin as white as snow, lips as red as blood and hair as black as the window frame," she said. Soon she had a daughter, Snow White, but sadly the queen died.
+
+The king married a beautiful but proud woman who owned a magic mirror. Every day she asked it, "Mirror, mirror on the wall, who is the fairest of them all?" and the mirror always answered, "You, my queen." But as Snow White grew up, the mirror's answer changed: "Snow White is the fairest of them all."
+
+Furious with jealousy, the queen ordered a hunter to take the girl into the forest and kill her. The hunter could not do it. He told Snow White to run away and never come back. She ran through the dark forest until she found a tiny cottage, where seven dwarfs lived. They agreed that she could stay if she helped them keep the house.
+
+When the mirror told the queen that Snow White was still alive, she disguised herself as an old peasant woman and went to the cottage with a poisoned apple. Snow White took one bite and fell to the floor as if she were dead. The dwarfs were heartbroken. They could not bear to bury her, so they laid her in a glass coffin on the hillside.
+
+One day a prince rode by and fell in love with her at first sight. As his servants lifted the coffin, they stumbled, and the piece of apple fell from her mouth. Snow White opened her eyes. She married the prince, and the wicked queen was never seen in the kingdom again.`},
+{id:"b-aladdin",level:"B1",title:"Aladdin",he:"אלאדין",text:`Aladdin was a lazy boy who lived with his mother in a city in the East. One day a stranger came to him, pretending to be his long-lost uncle. "I can make you rich," the man said. In reality, he was a powerful magician.
+
+The magician led Aladdin out of the city to a secret cave. "Go down and bring me the old lamp you will find inside," he said, and he gave Aladdin a ring for protection. The cave was full of trees with jewels instead of fruit. Aladdin found the lamp, but when he refused to hand it over before climbing out, the angry magician closed the cave and left him there in the darkness.
+
+Frightened, Aladdin rubbed his hands together and accidentally rubbed the ring. A genie appeared and carried him home. Later, when his mother tried to clean the dusty old lamp, an even greater genie burst out of it. "I am the slave of the lamp," it said. "What is your wish?"
+
+With the genie's help, Aladdin became rich, built a magnificent palace and married the Sultan's daughter, Princess Badroulbadour. But the magician discovered what had happened. Dressed as a poor merchant, he walked through the streets shouting, "New lamps for old!" The princess, who knew nothing about the lamp's magic, happily exchanged it. At once, the magician ordered the genie to carry the palace and the princess far away to Africa.
+
+Aladdin used the genie of the ring to find his wife. Together they made a clever plan. The princess put a sleeping powder into the magician's wine, and Aladdin took back the lamp. The genie carried the palace home, and Aladdin and the princess lived there happily for the rest of their lives.`},
+
+/* ---- B2 ---- */
+{id:"b-beauty",level:"B2",title:"Beauty and the Beast",he:"היפה והחיה",text:`A merchant who had lost his fortune was travelling home through a forest when he was caught in a terrible storm. Seeking shelter, he came upon a grand castle where a fire was burning and a table was laid for one, yet not a single servant could be seen. In the morning, as he was leaving, he picked a rose from the garden for his youngest daughter, Beauty, who had asked for nothing else.
+
+Instantly a hideous Beast appeared. "I gave you food and shelter, and this is how you repay me?" it roared. "You will die for this, unless one of your daughters comes to take your place." When the merchant returned home and told his story, Beauty insisted on going, despite her father's protests.
+
+To her surprise, the Beast treated her with great courtesy. She was given beautiful rooms, a library full of books, and everything she could wish for. Every evening the Beast joined her for dinner, and every evening he asked the same question: "Beauty, will you marry me?" Each time she gently refused, though she gradually came to look forward to their conversations and to value his kindness.
+
+One day, in a magic mirror, Beauty saw that her father was seriously ill. The Beast allowed her to visit him on condition that she returned within a week. But her jealous sisters persuaded her to stay longer, hoping the Beast would be furious. On the tenth night, Beauty dreamed that the Beast was lying in the garden, dying of grief.
+
+She rushed back and found him exactly as in her dream. Weeping, she told him that she loved him and would marry him. At that moment the castle was filled with light, and the Beast was transformed into a handsome prince. A wicked fairy had cursed him, and only true love could break the spell.`},
+{id:"b-giant",level:"B2",title:"The Selfish Giant",he:"הענק האנוכי",text:`Every afternoon, on their way home from school, the children used to go and play in the Giant's garden. It was a large, lovely garden with soft green grass, beautiful flowers and twelve peach trees that burst into delicate blossoms in the spring. The birds sang so sweetly in the trees that the children would stop their games to listen.
+
+One day the Giant came back after spending seven years visiting a friend. When he saw the children in his garden, he was outraged. "My own garden is my own garden," he declared, "and I will allow nobody to play in it but myself." So he built a high wall all round it and put up a notice: TRESPASSERS WILL BE PROSECUTED.
+
+The poor children now had nowhere to play. When spring came, it brought blossoms and birds to the whole country, except to the Selfish Giant's garden. There it remained winter. The Snow covered the grass with her great white cloak, the Frost painted the trees silver, and the North Wind came to stay, roaring all day about the garden.
+
+Then one morning the Giant heard lovely music. Through a little hole in the wall, the children had crept in and were sitting in the branches of the trees, which had covered themselves with blossoms. Only in one corner was it still winter, where a tiny boy stood crying because he was too small to reach the branches.
+
+The Giant's heart melted. "How selfish I have been!" he said. He crept out, lifted the little boy gently into the tree, and knocked down the wall. From that day the children played in the garden, but the little boy was never seen again, and the Giant longed for him. Many years later, when the Giant was old and weak, he found the boy waiting for him beneath a tree covered in white blossoms. "You let me play once in your garden," said the child. "Today you shall come with me to my garden." That afternoon the children found the Giant lying dead under the tree, all covered with white blossoms.`},
+{id:"b-piper",level:"B2",title:"The Pied Piper of Hamelin",he:"החלילן מהמלין",text:`In the year 1284, the German town of Hamelin was suffering from a plague of rats. They were everywhere: they fought the dogs, killed the cats, bit the babies in their cradles and ate the cheese straight out of the barrels. The townspeople were desperate, and they gathered angrily outside the town hall, demanding that the mayor do something.
+
+Just then a strange, tall figure appeared at the door. He wore a long coat of red and yellow, which is why people called him the Pied Piper, and a pipe hung from a ribbon around his neck. "I can rid your town of every rat," he said, "for a thousand guilders." The mayor, who would have paid fifty thousand, accepted at once.
+
+The Piper stepped into the street and began to play a strange, haunting tune. Out of every house the rats came tumbling: great rats and small rats, brown rats and black rats, fathers and mothers and whole families. They followed him down to the river Weser, where every one of them plunged in and was drowned.
+
+But when the Piper returned for his payment, the mayor and the council laughed in his face. "The rats are dead," they said. "They cannot come back. Here are fifty guilders, and be grateful for that." The Piper's eyes grew cold. "Those who cheat me," he warned, "will find that I can play a very different tune."
+
+Once more he raised his pipe. This time it was the children who came running, laughing and dancing after the music, while their parents stood frozen, unable to move. The Piper led them out of the town towards a mountain, where a door opened in the side of the hill. The children followed him inside, and the door closed behind them. Only one little boy, who was lame and could not keep up, was left behind to tell the story. The children of Hamelin were never seen again.`},
+{id:"b-mermaid",level:"B2",title:"The Little Mermaid",he:"בת הים הקטנה",text:`Far out at sea, where the water is as blue as a cornflower and deeper than any anchor can reach, lived the Sea King and his six daughters. The youngest was the loveliest of them all, with skin as clear as a rose petal and eyes as blue as the deepest sea. Like all mermaids, however, she had no feet; her body ended in a fish's tail.
+
+When each princess turned fifteen, she was allowed to rise to the surface and look at the world above. On the night of her fifteenth birthday, the little mermaid saw a ship and, on board, a handsome young prince. A storm broke out, the ship was wrecked, and she saved the prince from drowning, carrying him to the shore before slipping back into the waves. He never knew who had rescued him.
+
+From then on she longed to be human. Her grandmother told her that humans had an immortal soul, which mermaids lacked, and that she could only gain one if a human loved her truly and married her. In desperation, she visited the Sea Witch, who agreed to give her legs in exchange for her beautiful voice. "Every step you take will feel like walking on knives," the witch warned. "And if the prince marries another, your heart will break, and you will become foam on the sea."
+
+The prince was charmed by the silent girl and kept her by his side, but he loved her only as a dear friend. In the end he married a princess whom he wrongly believed had saved his life. On the wedding night, the mermaid's sisters brought her a knife: if she killed the prince before dawn, she could return to the sea. But she could not bring herself to harm him. She threw the knife into the waves and threw herself after it. Instead of turning to foam, she rose into the air as a daughter of the air, who could earn an immortal soul through three hundred years of good deeds.`},
+
+/* ---- C1 ---- */
+{id:"b-carol",level:"C1",title:"A Christmas Carol",he:"מזמור חג המולד",text:`Ebenezer Scrooge was a tight-fisted old miser, a squeezing, grasping, clutching, covetous old sinner, as cold and solitary as an oyster. On Christmas Eve he sat in his counting-house, begrudging his clerk, Bob Cratchit, a single extra lump of coal, and he dismissed his cheerful nephew's invitation to dinner with a contemptuous "Bah! Humbug!"
+
+That night, in his gloomy rooms, Scrooge was visited by the ghost of his former partner, Jacob Marley, dead these seven years. Marley was bound in a heavy chain forged of cash-boxes, ledgers and padlocks. "I wear the chain I forged in life," he moaned, and he warned Scrooge that three spirits would come to offer him one last chance of escaping the same fate.
+
+The Ghost of Christmas Past carried Scrooge back to his lonely boyhood at boarding school and to the young woman who had broken off their engagement because he had come to love gold more than her. The Ghost of Christmas Present showed him the Cratchits' modest but joyful dinner, and Tiny Tim, the clerk's frail son, whose crutch stood in the corner. "If these shadows remain unaltered by the Future," the spirit observed, "the child will die."
+
+Most terrifying of all was the silent Ghost of Christmas Yet to Come. It showed Scrooge a dead man whose belongings were being sold by servants, a man whom nobody mourned. Then it led him to a neglected churchyard and pointed at a gravestone. Scrooge, trembling, read his own name.
+
+He woke on Christmas morning in his own bed, overwhelmed with relief and gratitude. He sent the largest turkey in the shop to the Cratchits, donated generously to the poor, and went to dine with his astonished nephew. He became a second father to Tiny Tim, who did not die, and it was always said of him afterwards that he knew how to keep Christmas well, if any man alive possessed the knowledge.`},
+{id:"b-rip",level:"C1",title:"Rip Van Winkle",he:"ריפ ואן וינקל",text:`In a village at the foot of the Catskill Mountains, in the days when the country was still a province of Great Britain, there lived a simple, good-natured fellow named Rip Van Winkle. He was a great favourite among the children and would help any neighbour with the roughest work, but he had an insuperable aversion to all kinds of profitable labour on his own farm. His wife never ceased to scold him for his idleness.
+
+One autumn day, to escape her sharp tongue, Rip wandered high into the mountains with his gun and his faithful dog, Wolf. As evening approached, he heard a voice calling his name and saw a short, square-built old man in old-fashioned Dutch clothes, struggling up the rocks with a barrel on his shoulder. Rip helped him carry it to a hollow where a company of odd-looking men were playing ninepins in grave silence, the balls echoing like peals of thunder.
+
+Rip, growing bolder, helped himself to the liquor from the barrel, and then to some more, until at length his eyes swam in his head and he fell into a deep sleep.
+
+When he awoke, it was a bright sunny morning. His gun was rusted and worm-eaten, Wolf had disappeared, and his beard had grown a foot long. Returning to the village, he found it strangely altered: unfamiliar faces stared at him, his house was in ruins, and over the old inn hung a portrait not of King George but of a General Washington. When Rip declared himself a loyal subject of the King, he was very nearly taken for a spy.
+
+Gradually the truth emerged. Rip had slept for twenty years, through the entire American Revolution. His wife had died, and his daughter, now grown and married, took him in. Being past the age at which a man is expected to work, Rip took his old place on the bench outside the inn, where he told his extraordinary story to every stranger who would listen.`},
+{id:"b-canterville",level:"C1",title:"The Canterville Ghost",he:"רוח הרפאים מקנטרוויל",text:`When Mr Hiram B. Otis, the American minister, bought Canterville Chase, everyone warned him that he was doing a very foolish thing, for the house was undoubtedly haunted. Lord Canterville himself felt obliged to mention that his great-aunt had once been frightened into fits by two skeleton hands placed on her shoulders. "I will take the furniture and the ghost at a valuation," replied Mr Otis. "We have no ghosts in America, and if there is such a thing, I suppose we would soon have it in a museum."
+
+On their first evening, the housekeeper pointed out a dull red stain on the library floor, where Lady Eleanore de Canterville had been murdered by her husband, Sir Simon, in 1575. Sir Simon had vanished nine years later, and his guilty spirit still haunted the house. Young Washington Otis promptly removed the stain with Pinkerton's Champion Stain Remover. The next morning, however, it had reappeared.
+
+That night Mr Otis was woken by the clanking of chains. In the corridor stood an old man of terrible aspect, his eyes as red as burning coals. Mr Otis politely offered him a bottle of Tammany Rising Sun Lubricator for his rusty chains and went back to bed. The ghost, deeply insulted, was then pelted with pillows by the Otis twins.
+
+For weeks the unhappy ghost tried his most celebrated performances, but the family remained utterly unimpressed, and the twins set traps for him in the corridors. He grew thin and miserable. Only Virginia, the gentle fifteen-year-old daughter, felt sorry for him. She learned that he had not slept for three hundred years and longed for the peace of death, which could only be granted if a pure-hearted girl wept for him and prayed for his soul.
+
+Virginia bravely went with him into the darkness, and when she returned at midnight, she led the family to a secret room containing a skeleton chained to the wall. Sir Simon was given a proper burial at last, and the almond tree in the churchyard, which had been barren for centuries, burst into blossom.`},
+{id:"b-hollow",level:"C1",title:"The Legend of Sleepy Hollow",he:"האגדה על סליפי הולו",text:`Tucked away in a quiet valley beside the Hudson River lies a small village known as Sleepy Hollow. A drowsy, dreamy influence seems to hang over the place, and its inhabitants are given to all kinds of marvellous beliefs. The most famous of its spirits is a headless horseman, said to be the ghost of a soldier whose head was carried away by a cannonball during the Revolutionary War, and who rides forth every night in search of it.
+
+Into this valley came Ichabod Crane, the village schoolmaster. He was tall and exceedingly lanky, with narrow shoulders, long arms and legs, and hands that dangled a mile out of his sleeves. Though timid by nature, he had a voracious appetite for both food and ghost stories, and he would read them until the dusk of evening made the printed page a mere mist before his eyes.
+
+Ichabod set his heart on Katrina Van Tassel, the only daughter of a rich Dutch farmer, not least because he pictured himself inheriting her father's well-stocked barns and orchards. His rival was Brom Bones, a broad-shouldered, boisterous local hero who delighted in playing tricks on the anxious schoolmaster.
+
+One autumn evening, after a lively party at the Van Tassel farm at which Katrina appears to have rejected him, Ichabod set off for home on a borrowed old plough-horse. As he approached the haunted bridge near the church, he became aware of a huge, shadowy rider keeping pace beside him in the darkness. To his horror, he saw that the figure was headless, and that it was carrying its head on the saddle in front of it.
+
+Ichabod fled in terror, but at the bridge the horseman rose in his stirrups and hurled the head straight at him. The next morning, the horse was found grazing at its master's gate, and near the bridge lay Ichabod's hat beside a shattered pumpkin. The schoolmaster was never seen in Sleepy Hollow again. Brom Bones married Katrina soon afterwards, and he always burst into hearty laughter whenever the story of the pumpkin was told.`},
+
+/* ---- C2 ---- */
+{id:"b-jekyll",level:"C2",title:"The Strange Case of Dr Jekyll and Mr Hyde",he:"ד\"ר ג'קיל ומר הייד",text:`Mr Utterson the lawyer was a man of rugged countenance, never lighted by a smile, cold, scanty and embarrassed in discourse, yet somehow lovable. It was on one of his customary Sunday walks with his kinsman Mr Enfield that he first heard of Edward Hyde. Enfield described how, in the small hours of a winter morning, he had seen a man calmly trample over a child who had collided with him at a street corner, leaving her screaming on the pavement. The man had been forced to pay compensation, and he had done so with a cheque signed by none other than Utterson's esteemed client and friend, the eminent Dr Henry Jekyll.
+
+Utterson's disquiet deepened, for Jekyll's will, which he held in his safe, stipulated that in the event of the doctor's death or unexplained disappearance, his entire fortune should pass to this same Mr Hyde. All who met Hyde struggled to articulate why he inspired such loathing; he gave an impression of deformity without any nameable malformation.
+
+A year later, London was horrified by the savage murder of Sir Danvers Carew, an elderly Member of Parliament, beaten to death in the street with a heavy cane. A maidservant identified the assailant as Hyde, but he had vanished without a trace. Jekyll, visibly shaken, assured Utterson that he had broken with Hyde for ever. For a while the doctor seemed restored, entertaining his friends once more, but then he abruptly shut himself away.
+
+One night Jekyll's terrified butler came to fetch Utterson. A voice that was not his master's had been crying out from the locked laboratory for days. The two men broke down the door and found Hyde's body twitching on the floor, dressed in clothes far too large for him, a crushed phial in his hand. Of Jekyll there was no trace, save a lengthy confession addressed to the lawyer.
+
+In it, Jekyll revealed that he had devised a draught capable of separating the two natures that warred within him. At first he had relished the liberty of becoming Hyde, but the transformations began to occur unbidden, and Hyde grew ever stronger. When his supply of the essential salt ran out, Jekyll understood that he would soon be confined permanently in the body of the creature he had unleashed.`},
+{id:"b-frank",level:"C2",title:"Frankenstein",he:"פרנקנשטיין",text:`It was on a dreary night of November that Victor Frankenstein beheld the accomplishment of his toils. For two years, consumed by an almost frantic impulse, he had haunted charnel-houses and dissecting rooms, assembling from their contents a being of gigantic stature. By the glimmer of a half-extinguished candle, he saw the dull yellow eye of the creature open; it breathed hard, and a convulsive motion agitated its limbs.
+
+Yet the beauty of the dream vanished, and breathless horror and disgust filled his heart. The creature's yellow skin scarcely covered the work of muscles and arteries beneath; its watery eyes and shrivelled complexion rendered it monstrous. Unable to endure the aspect of the being he had created, Victor fled the room and, falling into a nervous fever, abandoned his creation entirely.
+
+Left to fend for itself, the creature wandered the forests, learning language and the ways of mankind by secretly observing a family of exiled cottagers. It was benevolent by nature and yearned for companionship, but every human being who saw it recoiled in terror or attacked it outright. Rejected even by the cottagers it had silently helped, it swore eternal revenge upon its creator. It strangled Victor's young brother, William, and contrived matters so that an innocent servant was hanged for the crime.
+
+Confronting Victor amid the glaciers of the Alps, the creature eloquently recounted its sufferings and demanded that he fashion a female companion with whom it might withdraw from human society forever. Victor consented, but on the point of completing his work, he was overcome by dread at the thought of a race of such beings and destroyed the half-finished body before the creature's eyes. "I shall be with you on your wedding night," it vowed.
+
+It kept its promise, murdering his bride, Elizabeth, on the night of their marriage. Victor pursued his creation to the Arctic wastes, where, exhausted, he died aboard an explorer's ship. The creature appeared beside his coffin, lamenting the wretchedness to which they had condemned each other, and then vanished into the darkness, resolved to end its own existence on a funeral pyre.`},
+{id:"b-dorian",level:"C2",title:"The Picture of Dorian Gray",he:"תמונתו של דוריאן גריי",text:`In the studio of the painter Basil Hallward stood the full-length portrait of a young man of extraordinary personal beauty. Its subject was Dorian Gray, whose innocence and grace had so captivated Basil that he regarded the painting as the finest work he would ever produce, and refused to exhibit it, fearing he had revealed in it the secret of his own soul.
+
+That afternoon Dorian made the acquaintance of Basil's friend Lord Henry Wotton, a languid and epigrammatic aristocrat who preached a philosophy of unashamed self-indulgence. "The only way to get rid of a temptation is to yield to it," he declared, and he warned Dorian that his youth, the one thing truly worth having, would inevitably fade. Gazing at his portrait, Dorian was seized by a sudden anguish. He wished passionately that the picture might grow old in his place, while he himself remained eternally young; he would give his very soul for it.
+
+The wish, it seemed, was granted. Infatuated with a gifted young actress, Sibyl Vane, Dorian cruelly abandoned her when one night she acted badly, and she took her own life. Returning home, he noticed that the face in the portrait had acquired a faint expression of cruelty about the mouth. Horrified, he concealed the painting in a locked room at the top of the house.
+
+Over the following eighteen years, Dorian, encouraged by Lord Henry, immersed himself in every kind of indulgence and depravity, ruining the reputations of those who befriended him. Society whispered about him, yet his face retained its flawless innocence, while the hidden canvas grew ever more hideous. When Basil finally confronted him, Dorian showed him the ravaged portrait and, in a frenzy of hatred, stabbed him to death.
+
+Tormented by his conscience, Dorian at last resolved to destroy the picture, the only evidence of his corruption. He seized the knife he had used on Basil and plunged it into the canvas. His servants heard a terrible cry. When they forced their way in, they found a splendid portrait of their master in all the wonder of his exquisite youth and, on the floor, a dead man, withered, wrinkled and loathsome of visage. It was only by the rings on his fingers that they recognised who it was.`},
+{id:"b-holmes",level:"C2",title:"Sherlock Holmes: The Red-Headed League",he:"שרלוק הולמס: אגודת הג'ינג'ים",text:`Dr Watson called upon his friend Sherlock Holmes one autumn morning to find him deep in conversation with a stout, florid-faced elderly gentleman whose hair was of a most fiery red. This was Mr Jabez Wilson, a modest pawnbroker, and his tale was singular indeed.
+
+Some weeks earlier, his young assistant, Vincent Spaulding, who worked for half wages in order to learn the business, had drawn his attention to a newspaper advertisement. A body called the League of Red-Headed Men, founded by an eccentric American millionaire, was offering a generous salary for purely nominal services to any red-headed man of sound mind. Wilson duly presented himself at the League's offices, where, out of a throng of applicants, he alone was deemed to possess hair of a sufficiently brilliant shade.
+
+His duties, performed between ten and two each day, consisted of copying out the Encyclopaedia Britannica, on the strict condition that he never leave the office during those hours. For eight weeks he laboured diligently, progressing as far as the letter A, until one morning he found the door locked and a curt notice nailed to it: THE RED-HEADED LEAGUE IS DISSOLVED. Bewildered and aggrieved at the loss of so lucrative a post, he had come to Holmes for an explanation.
+
+Holmes listened with the keenest interest, and that afternoon he visited the pawnbroker's shop. There he tapped the pavement vigorously with his stick and briefly questioned the assistant, observing with satisfaction that the knees of the young man's trousers were worn and stained. Holmes explained to the mystified Watson that the bank stood directly behind the pawnbroker's premises, and that the absurd League had been invented solely to keep Wilson out of the way for several hours each day.
+
+That night, accompanied by Watson, a police inspector and a bank director, Holmes waited in the darkness of the bank's cellar, beside crates of French gold. Shortly after midnight, a flagstone in the floor rose, and the face of the so-called Spaulding emerged from a tunnel. He was in reality John Clay, murderer, thief and forger, one of the most daring criminals in London, and he was arrested on the spot. "It saved me from ennui," Holmes remarked, when Watson praised his remarkable chain of reasoning.`}
+];
+const LEVELS=["A1","A2","B1","B2","C1","C2"];
+const LEVEL_HE={A1:"מתחילים",A2:"בסיסי",B1:"בינוני",B2:"בינוני+",C1:"מתקדם",C2:"שליטה מלאה"};
+
+/* ============ STATE & STORAGE ============ */
+const S={words:[],rules:[],stories:[],learn:[],mode:"local"};
+const LS_KEY="milim-sheli-v1";
+let col=null, sampleFn=null, tts=null;
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=p=>p+"_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+function lsLoad(){try{const d=JSON.parse(localStorage.getItem(LS_KEY)||"null");if(d){S.words=d.words||[];S.rules=d.rules||[];S.stories=d.stories||[];S.learn=d.learn||[];}}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS_KEY,JSON.stringify({words:S.words,rules:S.rules,stories:S.stories,learn:S.learn}))}catch(e){}}
+function setSync(mode){S.mode=mode;const el=$("#sync");el.textContent=mode==="cloud"?"נשמר בחשבון שלך":mode==="loading"?"מתחבר…":"נשמר בדפדפן הזה";el.title=mode==="cloud"?"המילים נשמרות בחשבון ומסונכרנות בין מכשירים":"התחברי ל־claude.ai כדי לשמור בין מכשירים";}
+const listFor=t=>t==="word"?S.words:t==="rule"?S.rules:S.stories;
+
+async function put(item){
+  const arr=listFor(item.type);const i=arr.findIndex(x=>x.id===item.id);
+  if(i>=0)arr[i]=item;else arr.unshift(item);
+  lsSave();
+  if(col){try{await col.doc(item.id).set(item)}catch(e){toast("השמירה בחשבון נכשלה. המידע נשמר בדפדפן.")}}
+}
+async function del(item){
+  const arr=listFor(item.type);const i=arr.findIndex(x=>x.id===item.id);if(i>=0)arr.splice(i,1);
+  lsSave();
+  if(col){try{await col.doc(item.id).delete()}catch(e){}}
+}
+async function saveLearn(){S.learn=S.learn.slice(-40);lsSave();if(col){try{await col.doc("prefs").set({type:"prefs",learn:S.learn})}catch(e){}}}
+
+async function initCaps(){
+  if(!window.claude||!window.claude.use){setSync("local");return}
+  claude.use("sample").then(s=>{sampleFn=s;rerenderSoft()}).catch(()=>{});
+  claude.use("tts").then(t=>{tts=t;rerenderSoft()}).catch(()=>{});
+  setSync("loading");
+  let db=null,user=null;
+  try{[db,user]=await Promise.all([claude.use("db"),claude.use("user")])}catch(e){}
+  if(!db||!user){setSync("local");return}
+  let id=null;try{id=await user.id()}catch(e){}
+  if(!id){setSync("local");return}
+  const c=db.collection("data/users/"+id);
+  let first=true;
+  const timer=setTimeout(()=>{if(first)setSync("local")},10000);
+  c.onSnapshot(async snap=>{
+    clearTimeout(timer);
+    if(first){
+      first=false;col=c;setSync("cloud");
+      if(snap.empty&&(S.words.length||S.rules.length||S.stories.length)){
+        for(const it of [...S.words,...S.rules,...S.stories]){try{await c.doc(it.id).set(it)}catch(e){}}
+        if(S.learn.length)saveLearn();
+        return;
+      }
+    }
+    const docs=snap.docs.map(d=>({...d.data(),id:d.id}));
+    S.words=docs.filter(d=>d.type==="word").sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    S.rules=docs.filter(d=>d.type==="rule").sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    S.stories=docs.filter(d=>d.type==="story").sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    const p=docs.find(d=>d.id==="prefs");if(p)S.learn=p.learn||[];
+    lsSave();rerenderSoft();
+  },()=>{clearTimeout(timer);setSync("local")});
+}
+
+/* ============ TEXT HELPERS ============ */
+const NIQQUD=/[\u0591-\u05C7]/g;
+const isHe=s=>/[\u05D0-\u05EA]/.test(s);
+function normHe(s){return String(s).replace(NIQQUD,"").replace(/[׳'"״`.,!?;:()\[\]־-]/g," ").replace(/\s+/g," ").trim()}
+function normEn(s){return String(s).toLowerCase().replace(/[’]/g,"'").replace(/[.,!?;:()"]/g," ").replace(/\s+/g," ").trim().replace(/^(to|a|an|the) /,"")}
+function splitVariants(s){return String(s||"").split(/\s*[\/,;|]\s*|\s+או\s+/).map(x=>x.trim()).filter(Boolean)}
+/* Expand forms like "נפרד/ת", "נפרד (ה)", "מפריד, מפרידה" into every typeable variant */
+function expandHe(list){
+  const out=new Set();
+  for(const raw of list){
+    const r=String(raw||"").trim();if(!r)continue;
+    const m=r.match(/^(.+?)\s*\/\s*(ת|ה|ים|ות|ית)$/);
+    if(m){out.add(m[1]);out.add(m[1]+m[2]);continue}
+    const p=r.match(/^(.+?)\s*\((ה|ת|ים|ות)\)$/);
+    if(p){out.add(p[1]);out.add(p[1]+p[2]);continue}
+    splitVariants(r).forEach(v=>out.add(v));
+  }
+  const res=new Set();
+  out.forEach(v=>{const n=normHe(v);if(!n)return;res.add(n);if(n.startsWith("ה")&&n.length>2)res.add(n.slice(1));});
+  return res;
+}
+function acceptedHe(w){return expandHe([w.he,...(w.accept||[])])}
+function acceptedEn(w){const s=new Set();[w.en,...(w.acceptEn||[])].forEach(x=>splitVariants(x).forEach(v=>s.add(normEn(v))));return s}
+function checkAnswer(w,ans,dir){
+  if(dir==="en-he"){const n=normHe(ans);const a=acceptedHe(w);return a.has(n)||(n.startsWith("ה")&&a.has(n.slice(1)))}
+  return acceptedEn(w).has(normEn(ans));
+}
+function findSaved(term){
+  const t=term.trim();if(!t)return null;
+  if(isHe(t)){const n=normHe(t);return S.words.filter(w=>acceptedHe(w).has(n))}
+  const n=normEn(t);return S.words.filter(w=>normEn(w.en)===n);
+}
+
+/* ============ CLAUDE CALLS ============ */
+const tCache=new Map(); // v2 prompt
+function learnHint(){
+  if(!S.learn.length)return "";
+  return "\nThe learner corrected earlier automatic translations. Learn from the pattern and apply the same preferences to new words (register, gender form, verb form, word choice):\n"+
+    S.learn.slice(-25).map(l=>`- "${l.term}": suggested "${l.ai}" → learner chose "${l.user}"`).join("\n");
+}
+async function translate(term,context){
+  const key=term.trim().toLowerCase()+"|"+(context||"").trim();
+  if(tCache.has(key))return tCache.get(key);
+  const prompt=`You are a precise English↔Hebrew dictionary for an Israeli adult learning English. Translate the term below.
+
+Term: "${term.trim()}"
+${context?`Context sentence (the term's meaning MUST fit this sentence): "${context.trim()}"`:"No context given: choose the most common everyday meaning as primary."}
+
+Rules:
+- Detect the term's language ("en" or "he") and translate into the other language.
+- Match the exact form of the term: part of speech, singular/plural, verb tense, person and voice, comparative forms. Examples: "separate" (verb) → "להפריד"; "separate" (adj) → "נפרד"; "separates" → "מפריד"; "separated" (adj) → "מופרד, נפרד"; "separated" (past verb) → "הפריד"; "children" → "ילדים"; "went" → "הלך". Hebrew "עמוק" → primary "deep", alternative "profound" (for ideas/feelings).
+- For a Hebrew target, write the masculine singular form in "primary" unless the term is clearly feminine or plural. Put the other gender/number forms that match the term in "accepted" (for example "מופרד" → accepted ["מופרד","מופרדת"]).
+- For an English target, put close spelling or form variants in "accepted" (e.g. "colour","color").
+- Many English words have several parts of speech (adjective, noun, verb). Without context, "primary" is the MOST FREQUENT everyday use, and the other parts of speech MUST appear in "alternatives". Examples: "general" → primary "כללי" (תואר), alternative "גנרל" (שם עצם, דרגה צבאית); "light" → "אור", alternatives "קל", "בהיר", "להדליק"; "mean" → "להתכוון", alternatives "מרושע", "ממוצע"; "fine" → "בסדר", alternatives "קנס", "דק".
+- With a context sentence, decide the part of speech and sense from the sentence. If that sense differs from the word's most common meaning, explain it in "context_note" (one short Hebrew sentence, max 15 words, e.g. "כאן זו דרגה צבאית לפני שם, ולא 'כללי'"). Otherwise leave "context_note" empty.
+- "alternatives": up to 4 OTHER common translations with a different meaning, nuance or part of speech, most common first. Each has a short Hebrew note (max 6 words) that starts with the part of speech when it differs from the primary and says when to use it. No example sentences.
+- "pos": a short Hebrew part-of-speech label with the form, e.g. "פועל, עבר", "שם עצם, רבים", "תואר", "ביטוי".
+- "phrases": up to 5 short, useful, natural English phrases (usually 2-4 words) built around the English word, each with a natural (not literal) Hebrew translation. Skip if the term is already a long phrase.
+- "en": the English word or phrase (the term itself if English, otherwise the primary translation).${learnHint()}
+
+Return JSON only:
+{"lang":"en|he","en":"...","pos":"...","primary":"...","accepted":["..."],"alternatives":[{"text":"...","note":"..."}],"context_note":"","phrases":[{"en":"...","he":"..."}]}`;
+  const r=await sampleFn.json(prompt,{modelTier:"default"});
+  const out={lang:r.lang==="he"||isHe(term)?"he":"en",en:r.en||term,pos:r.pos||"",primary:String(r.primary||"").trim(),accepted:(r.accepted||[]).map(String),
+    alternatives:(r.alternatives||[]).filter(a=>a&&a.text).slice(0,4),phrases:(r.phrases||[]).filter(p=>p&&p.en&&p.he).slice(0,5),ctxNote:String(r.context_note||"").trim()};
+  tCache.set(key,out);return out;
+}
+const sCache=new Map();
+async function translateSentence(sen){
+  sen=sen.trim();if(sCache.has(sen))return sCache.get(sen);
+  const r=await sampleFn.json(`Translate this English sentence into natural, fluent Hebrew (not word-for-word), keeping its meaning and tone.${learnHint()}\nSentence: "${sen}"\nReturn JSON only: {"he":"..."}`,{modelTier:"quick"});
+  const t=String(r.he||"").trim();if(!t)throw {};sCache.set(sen,t);return t;
+}
+function errMsg(e){
+  if(e&&e.code==="not_granted")return "התרגום האוטומטי כבוי לעמוד הזה. אפשר להקליד תרגום משלך.";
+  if(e&&e.code==="rate_limited")return "יותר מדי בקשות ברגע זה. נסי שוב בעוד דקה.";
+  return "התרגום לא הצליח. נסי שוב, או הקלידי תרגום משלך.";
+}
+
+/* ============ UI PRIMITIVES ============ */
+let toastT;
+function toast(msg){let t=$(".toast");if(!t){t=document.createElement("div");t.className="toast";t.setAttribute("role","status");document.body.appendChild(t)}t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)}
+/* Audio: Claude voice when available, otherwise the device's built-in English voice */
+const synth=("speechSynthesis" in window)?window.speechSynthesis:null;
+const canSpeak=()=>!!(tts||synth);
+let enVoice=null;
+function pickVoice(){if(!synth)return null;const vs=synth.getVoices().filter(v=>/^en[-_]/i.test(v.lang));
+  return vs.find(v=>/en[-_]US/i.test(v.lang)&&/Samantha|Google|Natural|Aria|Jenny/i.test(v.name))||vs.find(v=>/en[-_]US/i.test(v.lang))||vs.find(v=>/en[-_]GB/i.test(v.lang))||vs[0]||null}
+if(synth){enVoice=pickVoice();synth.onvoiceschanged=()=>{enVoice=pickVoice()}}
+function webSpeak(lines,rate){
+  if(!synth)return Promise.resolve();synth.cancel();
+  return new Promise(res=>{lines.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);u.lang=enVoice?enVoice.lang:"en-US";if(enVoice)u.voice=enVoice;u.rate=rate||0.95;
+    if(i===lines.length-1){u.onend=res;u.onerror=res}synth.speak(u)})});
+}
+const FALLBACK=new Set(["not_granted","unavailable","upstream_error","no_gesture","rate_limited"]);
+function speakEn(text,rate){
+  const lines=Array.isArray(text)?text:[text];
+  if(tts){
+    const arg=lines.length>1?lines.map(t=>({text:t,language:"en",rate:rate||1})):lines[0];
+    return tts.speak(arg,lines.length>1?undefined:{language:"en",rate:rate||1}).catch(e=>{if(e&&FALLBACK.has(e.code)&&synth)return webSpeak(lines,rate?rate*0.95:0.95)});
+  }
+  return webSpeak(lines,rate?rate*0.95:0.95);
+}
+function stopSpeak(){try{tts&&tts.stop()}catch(e){}try{synth&&synth.cancel()}catch(e){}}
+function speakBtn(text,slow){if(!canSpeak())return "";return `<button type="button" class="icon-btn speak" data-speak="${esc(text)}" aria-label="השמעה" title="השמעה">🔊</button>${slow?`<button type="button" class="icon-btn speak small" data-speak="${esc(text)}" data-slow="1" aria-label="השמעה איטית" title="השמעה איטית">🐢</button>`:""}`}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-speak]");if(b&&canSpeak()){e.stopPropagation();speakEn(b.dataset.speak,b.dataset.slow?0.7:1)}});
+function openSheet(html,onMount){
+  const root=$("#sheet-root");
+  root.innerHTML=`<div class="sheet-bg"></div><div class="sheet" role="dialog" aria-modal="true"><div class="in">${html}</div></div>`;
+  $(".sheet-bg",root).onclick=closeSheet;
+  onMount&&onMount($(".sheet .in",root));
+}
+function closeSheet(){$("#sheet-root").innerHTML="";document.querySelectorAll(".w.sel").forEach(x=>x.classList.remove("sel"))}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
+const dots=b=>`<span class="dots" title="רמת שליטה">${[0,1,2,3,4].map(i=>`<i class="${i<(b||0)?"f":""}"></i>`).join("")}</span>`;
+
+/* ============ ROUTER ============ */
+const VIEWS={lookup:viewLookup,words:viewWords,practice:viewPractice,rules:viewRules,read:viewRead};
+let current="lookup";
+function route(){stopSpeak();
+  const h=(location.hash||"").slice(1);current=VIEWS[h]?h:"lookup";
+  document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.tab===current)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  closeSheet();VIEWS[current]();window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",route);
+/* Re-render only views that don't hold in-progress input */
+function rerenderSoft(){
+  if(current==="words")renderWordList();
+  else if(current==="rules")renderRuleList();
+  else if(current==="read"&&!readerOpen)viewRead();
+  else if(current==="lookup")renderRecent();
+  else if(current==="practice"&&!game)viewPractice();
+}
+
+/* ============ LOOKUP ============ */
+let LK=null; // current lookup state
+function viewLookup(){
+  $("#view").innerHTML=`
+  <div class="stack">
+    <form id="lk-form" class="card stack" autocomplete="off">
+      <label class="label" for="lk-term">מילה או ביטוי, בעברית או באנגלית</label>
+      <input id="lk-term" class="big-input" type="text" dir="auto" placeholder="למשל: separated, עמוק, take off">
+      <div id="lk-ctx-wrap" hidden><label class="label" for="lk-ctx">משפט להקשר (לא חובה)</label><input id="lk-ctx" type="text" dir="auto" placeholder="The two rooms are separated by a wall."></div>
+      <div class="row"><button class="primary" type="submit">תרגום</button><button class="ghost" type="button" id="lk-ctx-btn">+ משפט להקשר</button><span class="grow"></span><button class="ghost" type="button" id="lk-manual">הוספה ידנית</button></div>
+    </form>
+    <div id="lk-result"></div>
+    <section class="stack"><div class="row"><h2 class="grow">נשמרו לאחרונה</h2><a href="#words" class="small" style="color:var(--accent)">לכל המילים</a></div><div id="recent" class="card"></div></section>
+  </div>`;
+  $("#lk-ctx-btn").onclick=()=>{$("#lk-ctx-wrap").hidden=false;$("#lk-ctx-btn").hidden=true;$("#lk-ctx").focus()};
+  $("#lk-form").onsubmit=e=>{e.preventDefault();doLookup($("#lk-term").value,$("#lk-ctx").value)};
+  $("#lk-manual").onclick=()=>editWord(null);
+  if(LK){$("#lk-term").value=LK.term;if(LK.ctx){$("#lk-ctx").value=LK.ctx;$("#lk-ctx-wrap").hidden=false;$("#lk-ctx-btn").hidden=true}renderResult()}
+  else renderIntro();
+  renderRecent();
+}
+function renderIntro(){
+  $("#lk-result").innerHTML=`<div class="card stack"><div class="muted">נסי מילה כדי לראות איך זה עובד:</div><div class="chips">${["separated","deep","עמוק","take off","separates"].map(w=>`<button type="button" class="chip" data-try="${esc(w)}"><span ${isHe(w)?"":'class="en"'}>${esc(w)}</span></button>`).join("")}</div></div>`;
+  document.querySelectorAll("[data-try]").forEach(b=>b.onclick=()=>{$("#lk-term").value=b.dataset.try;doLookup(b.dataset.try,"")});
+}
+function renderRecent(){
+  const el=$("#recent");if(!el)return;
+  const items=S.words.slice(0,6);
+  el.innerHTML=items.length?`<div class="list">${items.map(rowHtml).join("")}</div>`:`<div class="empty">עוד לא שמרת מילים. חפשי מילה למעלה, סמני את התרגומים שמתאימים לך ולחצי "שמירה".</div>`;
+  bindRows(el);
+}
+async function doLookup(term,ctx){
+  term=term.trim();if(!term)return;
+  const saved=findSaved(term)||[];
+  LK={term,ctx:ctx.trim(),loading:true,res:null,err:null,saved,sel:new Set(),own:[],selPh:new Set(),editPrimary:null};
+  renderResult();
+  if(!sampleFn){LK.loading=false;LK.err=window.claude?"התרגום האוטומטי לא זמין כאן. אפשר להקליד תרגום משלך למטה.":"התרגום האוטומטי עובד כשפותחים את הקישור ב־claude.ai. אפשר להקליד תרגום משלך.";renderResult();return}
+  try{
+    const res=await translate(term,ctx);
+    if(!LK||LK.term!==term)return;
+    LK.res=res;LK.loading=false;
+    // Saved (approved) translations come first and pre-selected
+    const opts=buildOptions();
+    if(saved.length){opts.filter(o=>o.saved).forEach(o=>LK.sel.add(o.text))}
+    else if(opts[0])LK.sel.add(opts[0].text);
+    renderResult();
+  }catch(e){if(!LK||LK.term!==term)return;LK.loading=false;LK.err=errMsg(e);renderResult()}
+}
+function buildOptions(){
+  const L=LK,r=L.res,opts=[],seen=new Set();
+  const add=(text,note,flags={})=>{text=String(text||"").trim();const k=isHe(text)?normHe(text):normEn(text);if(!text||seen.has(k))return;seen.add(k);opts.push({text,note,...flags})};
+  const heInput=isHe(L.term);
+  // Approved translations from earlier saves get priority
+  L.saved.forEach(w=>{if(heInput)add(w.en,"",{saved:true});else splitVariants(w.he).forEach(v=>add(v,"",{saved:true}))});
+  if(r){add(L.editPrimary??r.primary,"",{primary:true,accepted:r.accepted});r.alternatives.forEach(a=>add(a.text,a.note))}
+  L.own.forEach(o=>add(o,"",{own:true}));
+  return opts;
+}
+function renderResult(){
+  const el=$("#lk-result");if(!el||!LK)return;const L=LK,r=L.res;
+  const heInput=isHe(L.term);
+  const headEn=heInput?(r?r.en:""):L.term;
+  if(L.loading){el.innerHTML=`<div class="card"><span class="spinner"></span> מתרגם את <b ${heInput?"":'class="en"'}>${esc(L.term)}</b>${L.ctx?" לפי ההקשר":""}…</div>`;return}
+  const opts=buildOptions();
+  const nSel=L.sel.size+L.selPh.size;
+  el.innerHTML=`<div class="card stack">
+    <div class="result-head"><span class="term ${heInput?"":"en"}">${esc(L.term)}</span>${!heInput?speakBtn(L.term,true):(r&&r.en?`<span class="en muted">${esc(r.en)}</span>`+speakBtn(r.en,true):"")}${r&&r.pos?`<span class="pos">${esc(r.pos)}</span>`:""}</div>
+    ${L.ctx&&!isHe(L.ctx)?`<div class="row small muted"><span class="label">המשפט</span><span class="en grow" style="text-align:left">${esc(L.ctx)}</span>${speakBtn(L.ctx,true)}</div>`:""}
+    ${L.saved.length?`<div class="known">כבר שמור אצלך: ${L.saved.map(w=>`<b class="en">${esc(w.en)}</b> = ${esc(w.he)}`).join(" · ")}</div>`:""}
+    ${L.err?`<div class="feedback no">${esc(L.err)}</div>`:""}
+    ${r&&r.ctxNote?`<div class="known">${esc(r.ctxNote)}</div>`:""}
+    ${opts.length?`<div class="stack" style="gap:8px"><div class="label">${heInput?"התרגומים לאנגלית":"התרגומים לעברית"} · סמני את מה שמתאים לך</div>
+      <div class="chips">${opts.map((o,i)=>`<span class="chip ${L.sel.has(o.text)?"on":""}" role="checkbox" tabindex="0" aria-checked="${L.sel.has(o.text)}" data-opt="${i}"><span class="tick">${L.sel.has(o.text)?"✓":""}</span><span class="${isHe(o.text)?"":"en"}">${esc(o.text)}</span>${o.saved?`<span class="badge saved">שמור אצלך</span>`:o.own?`<span class="badge own">התרגום שלך</span>`:o.primary?`<span class="badge" title="התרגום הנפוץ ביותר">★ הכי נפוץ</span>`:o.note?`<span class="note">${esc(o.note)}</span>`:""}</span>`).join("")}</div></div>`:""}
+    <div class="row">
+      <input id="lk-own" type="text" class="grow" dir="auto" placeholder="${heInput?"תרגום משלך באנגלית":"תרגום משלך, או עריכה של התרגום"}" style="flex:1 1 180px">
+      <button type="button" id="lk-own-add">הוספה</button>
+    </div>
+    ${r&&r.phrases.length?`<div><div class="label" style="margin-bottom:4px">ביטויים שימושיים</div>
+      ${r.phrases.map((p,i)=>`<div class="phrase ${L.selPh.has(i)?"on":""}" data-ph="${i}" role="checkbox" tabindex="0" aria-checked="${L.selPh.has(i)}"><span class="box">${L.selPh.has(i)?"✓":""}</span><span class="en grow">${esc(p.en)}</span><span class="he">${esc(p.he)}</span>${speakBtn(p.en)}</div>`).join("")}</div>`:""}
+    <div class="row"><button class="primary" id="lk-save" ${nSel?"":"disabled"}>שמירת הנבחרים${nSel?` (${nSel})`:""}</button><span class="small muted grow">${headEn&&!heInput?"":""}</span></div>
+  </div>`;
+  el.querySelectorAll("[data-opt]").forEach(c=>{const fn=()=>{const o=opts[+c.dataset.opt];L.sel.has(o.text)?L.sel.delete(o.text):L.sel.add(o.text);renderResult()};c.onclick=fn;c.onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();fn()}}});
+  el.querySelectorAll("[data-ph]").forEach(c=>{const fn=e=>{if(e&&e.target.closest("[data-speak]"))return;const i=+c.dataset.ph;L.selPh.has(i)?L.selPh.delete(i):L.selPh.add(i);renderResult()};c.onclick=fn;c.onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();fn()}}});
+  const addOwn=()=>{const v=$("#lk-own").value.trim();if(!v)return;L.own.push(v);L.sel.add(v);
+    if(r&&r.primary&&!L.sel.has(r.primary)){} renderResult()};
+  $("#lk-own-add").onclick=addOwn;$("#lk-own").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();addOwn()}};
+  $("#lk-save").onclick=saveLookup;
+}
+async function saveLookup(){
+  const L=LK,r=L.res,heInput=isHe(L.term);
+  const opts=buildOptions().filter(o=>L.sel.has(o.text));
+  const now=Date.now();let count=0;
+  // Teach the translator: if the learner chose something other than the suggested primary
+  if(r&&r.primary&&opts.length&&!opts.some(o=>o.primary)){S.learn.push({term:L.term,ai:r.primary,user:opts.map(o=>o.text).join(" / ")});saveLearn()}
+  else if(r&&r.primary&&opts.some(o=>o.own)){S.learn.push({term:L.term,ai:r.primary,user:opts.map(o=>o.text).join(" / ")});saveLearn()}
+  if(opts.length){
+    if(heInput){
+      for(const o of opts){
+        const ex=S.words.find(w=>normEn(w.en)===normEn(o.text));
+        if(ex){const acc=new Set([...(ex.accept||[]),L.term]);if(!acceptedHe(ex).has(normHe(L.term)))await put({...ex,accept:[...acc]});count++;continue}
+        await put({type:"word",id:uid("w"),kind:o.text.trim().includes(" ")?"phrase":"word",en:o.text,he:L.term,accept:[],acceptEn:[],pos:r?r.pos:"",context:L.ctx,createdAt:now+count,box:0,seen:0,right:0});count++;
+      }
+    }else{
+      const ex=S.words.find(w=>normEn(w.en)===normEn(L.term));
+      const prim=opts.find(o=>o.primary);
+      const accepted=[...opts.map(o=>o.text),...(prim&&prim.accepted?prim.accepted:[])];
+      const he=opts.map(o=>o.text).join(" / ");
+      if(ex)await put({...ex,he,accept:[...new Set(accepted)],pos:r?r.pos:ex.pos,context:L.ctx||ex.context});
+      else await put({type:"word",id:uid("w"),kind:L.term.includes(" ")?"phrase":"word",en:L.term,he,accept:[...new Set(accepted)],acceptEn:[],pos:r?r.pos:"",context:L.ctx,createdAt:now,box:0,seen:0,right:0});
+      count++;
+    }
+  }
+  if(r)for(const i of L.selPh){const p=r.phrases[i];if(S.words.some(w=>normEn(w.en)===normEn(p.en)))continue;await put({type:"word",id:uid("w"),kind:"phrase",en:p.en,he:p.he,accept:[],acceptEn:[],pos:"ביטוי",createdAt:now+10+i,box:0,seen:0,right:0});count++}
+  toast(count===1?"נשמר באוצר המילים":`נשמרו ${count} פריטים`);
+  LK.saved=findSaved(L.term)||[];LK.selPh.clear();renderResult();renderRecent();
+}
+
+/* ============ WORDS ============ */
+let wFilter="all",wQuery="";
+function viewWords(){
+  $("#view").innerHTML=`<div class="stack">
+    <div class="row"><h2 class="grow">המילים שלי <span class="muted small" id="w-count"></span></h2><button id="w-add">+ הוספה</button></div>
+    <input id="w-q" type="text" dir="auto" placeholder="חיפוש בעברית או באנגלית" value="${esc(wQuery)}">
+    <div class="chips" id="w-filters">${[["all","הכול"],["word","מילים"],["phrase","ביטויים"],["review","לחזרה"]].map(([k,l])=>`<button class="chip ${wFilter===k?"on":""}" data-f="${k}">${l}</button>`).join("")}</div>
+    <div class="card" id="w-list"></div></div>`;
+  $("#w-q").oninput=e=>{wQuery=e.target.value;renderWordList()};
+  $("#w-add").onclick=()=>editWord(null);
+  document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{wFilter=b.dataset.f;document.querySelectorAll("[data-f]").forEach(x=>x.classList.toggle("on",x===b));renderWordList()});
+  renderWordList();
+}
+function rowHtml(w){return `<div class="item" data-w="${w.id}" tabindex="0"><span><span class="en">${esc(w.en)}</span>${speakBtn(w.en)}${w.context&&!isHe(w.context)&&canSpeak()?`<button type="button" class="icon-btn speak small" data-speak="${esc(w.context)}" title="השמעת המשפט" aria-label="השמעת המשפט">💬</button>`:""}${dots(w.box)}</span><span class="tr">${esc(w.he)}</span></div>`}
+function bindRows(el){el.querySelectorAll("[data-w]").forEach(r=>{const fn=e=>{if(e&&e.target&&e.target.closest&&e.target.closest("[data-speak]"))return;editWord(S.words.find(w=>w.id===r.dataset.w))};r.onclick=fn;r.onkeydown=e=>{if(e.key==="Enter")fn()}})}
+function renderWordList(){
+  const el=$("#w-list");if(!el)return;
+  const q=wQuery.trim();
+  let ws=S.words.filter(w=>wFilter==="all"||(wFilter==="review"?(w.box||0)<=1:(w.kind||"word")===wFilter));
+  if(q)ws=ws.filter(w=>isHe(q)?normHe(w.he+" "+(w.accept||[]).join(" ")).includes(normHe(q)):w.en.toLowerCase().includes(q.toLowerCase()));
+  $("#w-count").textContent=`· ${S.words.length}`;
+  el.innerHTML=ws.length?`<div class="list">${ws.map(rowHtml).join("")}</div>`:`<div class="empty">${S.words.length?"אין תוצאות לחיפוש הזה.":"אוצר המילים ריק. אפשר להתחיל במסך התרגום, או ללחוץ על מילה בספרון."}</div>`;
+  bindRows(el);
+}
+function editWord(w){
+  const isNew=!w;w=w||{type:"word",id:uid("w"),kind:"word",en:"",he:"",accept:[],acceptEn:[],pos:"",createdAt:Date.now(),box:0,seen:0,right:0};
+  openSheet(`<div class="row"><h2 class="grow">${isNew?"מילה חדשה":"עריכת מילה"}</h2><button class="icon-btn" id="e-x" aria-label="סגירה">✕</button></div>
+    <label class="label" for="e-en">באנגלית</label><input id="e-en" type="text" dir="ltr" class="en" value="${esc(w.en)}">
+    <label class="label" for="e-he">תרגום לעברית (כמה תרגומים: להפריד ב־ / )</label><input id="e-he" type="text" dir="rtl" value="${esc(w.he)}">
+    <label class="label" for="e-acc">תשובות נוספות שנכונות בתרגול (זכר/נקבה, רבים, נרדפות)</label><input id="e-acc" type="text" dir="rtl" value="${esc((w.accept||[]).join(", "))}" placeholder="נפרדת, מופרדים">
+    <label class="label" for="e-accen">מילים נרדפות באנגלית שנכונות בתרגול</label><input id="e-accen" type="text" dir="ltr" class="en" value="${esc((w.acceptEn||[]).join(", "))}">
+    <label class="label" for="e-ctx">הערה או משפט דוגמה שלך</label><div class="row"><input id="e-ctx" type="text" dir="auto" class="grow" style="flex:1 1 200px" value="${esc(w.context||"")}">${w.context&&!isHe(w.context)?speakBtn(w.context,true):""}</div>
+    <div class="row"><button class="primary" id="e-save">שמירה</button>${isNew?"":`<button class="danger" id="e-del">מחיקה</button>`}<span class="grow"></span>${w.en?speakBtn(w.en,true):""}</div>
+    <div id="e-confirm"></div>`,in_=>{
+    $("#e-x").onclick=closeSheet;
+    $("#e-save").onclick=async()=>{
+      const en=$("#e-en").value.trim(),he=$("#e-he").value.trim();if(!en||!he){toast("צריך מילה באנגלית ותרגום");return}
+      const list=s=>s.split(/\s*,\s*/).map(x=>x.trim()).filter(Boolean);
+      if(!isNew&&he!==w.he)S.learn.push({term:en,ai:w.he,user:he}),saveLearn();
+      await put({...w,en,he,kind:en.includes(" ")?"phrase":"word",accept:list($("#e-acc").value),acceptEn:list($("#e-accen").value),context:$("#e-ctx").value.trim()});
+      closeSheet();toast("נשמר");rerenderSoft();
+    };
+    const d=$("#e-del");if(d)d.onclick=()=>{$("#e-confirm").innerHTML=`<div class="feedback no row"><span class="grow">למחוק את "${esc(w.en)}"?</span><button class="danger" id="e-yes">כן, למחוק</button><button id="e-no">ביטול</button></div>`;
+      $("#e-yes").onclick=async()=>{await del(w);closeSheet();toast("נמחק");rerenderSoft()};$("#e-no").onclick=()=>$("#e-confirm").innerHTML=""};
+    if(isNew)$("#e-en").focus();
+  });
+}
+
+/* ============ PRACTICE ============ */
+let game=null,pDir="en-he",pPool="all",pType="cards";
+const GAMES=[["cards","כרטיסיות","הופכים כרטיס ובודקים את עצמך"],["write","כתיבה","מקלידים את התרגום"],["choice","בחירה","ארבע אפשרויות, אחת נכונה"],["context","לפי משפט","מה המילה אומרת במשפט הזה"],["rule","חוקים","שאלה על חוק ששמרת"]];
+function viewPractice(){
+  game=null;
+  $("#view").innerHTML=`<div class="stack">
+    <h2>תרגול</h2>
+    <div class="games">${GAMES.map(([k,t,d])=>`<button class="game ${pType===k?"on":""}" data-g="${k}"><b>${t}</b><span>${d}</span></button>`).join("")}</div>
+    <div class="row" id="p-opts">
+      <div class="seg" role="group" aria-label="כיוון">${[["en-he","אנגלית ← עברית"],["he-en","עברית ← אנגלית"]].map(([k,l])=>`<button data-d="${k}" class="${pDir===k?"on":""}">${l}</button>`).join("")}</div>
+      <select id="p-pool" style="width:auto"><option value="all">כל המילים</option><option value="review">רק לחזרה</option><option value="recent">20 האחרונות</option><option value="phrase">רק ביטויים</option></select>
+    </div>
+    <div id="p-info" class="small muted"></div>
+    <button class="primary" id="p-start">התחלה</button>
+    <div id="game"></div></div>`;
+  $("#p-pool").value=pPool;
+  document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{pType=b.dataset.g;document.querySelectorAll("[data-g]").forEach(x=>x.classList.toggle("on",x===b));info()});
+  document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{pDir=b.dataset.d;document.querySelectorAll("[data-d]").forEach(x=>x.classList.toggle("on",x===b))});
+  $("#p-pool").onchange=e=>{pPool=e.target.value;info()};
+  $("#p-start").onclick=startGame;
+  info();
+}
+function pool(){let ws=[...S.words];if(pPool==="review")ws=ws.filter(w=>(w.box||0)<=1);if(pPool==="recent")ws=ws.slice(0,20);if(pPool==="phrase")ws=ws.filter(w=>w.kind==="phrase");return ws}
+function info(){
+  const el=$("#p-info");if(!el)return;const n=pool().length;
+  $("#p-opts").hidden=pType==="rule";
+  if(pType==="rule")el.textContent=`${S.rules.length?S.rules.length+" חוקים שלך ועוד ":""}${BASIC_RULES.length} חוקי יסוד (the, a, in, on…). Claude ינסח שאלה על אחד מהם.`;
+  else if(pType==="context")el.textContent=n?`${n} מילים. Claude כותב משפט, את מתרגמת את המילה לפי ההקשר.`:"צריך לפחות מילה אחת שמורה.";
+  else el.textContent=n?`${n} מילים בסבב`:"אין מילים בקבוצה הזאת. שמרי מילים קודם.";
+  const need=pType==="rule"?1:pType==="choice"?(n&&S.words.length>=4?1:0):n;
+  $("#p-start").disabled=!need||((pType==="context"||pType==="rule")&&!sampleFn);
+  if((pType==="context"||pType==="rule")&&!sampleFn)el.textContent+=" (התרגול הזה דורש את Claude ועובד כשפותחים את הקישור ב־claude.ai)";
+  if(pType==="choice"&&S.words.length<4&&n)el.textContent="צריך לפחות 4 מילים שמורות למשחק בחירה.";
+}
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function startGame(){
+  const ws=shuffle(pool()).sort((a,b)=>(a.box||0)-(b.box||0)).slice(0,12);
+  game={type:pType,dir:pDir,queue:shuffle(ws),i:0,right:0,done:0};
+  $("#p-start").hidden=true;
+  nextRound();
+}
+async function grade(w,ok){
+  const box=Math.max(0,Math.min(5,(w.box||0)+(ok?1:-1)));
+  const cur=S.words.find(x=>x.id===w.id);if(!cur)return;
+  await put({...cur,box,seen:(cur.seen||0)+1,right:(cur.right||0)+(ok?1:0),last:Date.now()});
+  game.done++;if(ok)game.right++;
+}
+function gameHead(){return `<div class="row small muted"><span class="grow score">${game.i+1} / ${game.queue.length||"∞"}</span><span class="score">נכון: ${game.right}</span><button class="ghost" id="g-stop">סיום</button></div>`}
+function bindStop(){const b=$("#g-stop");if(b)b.onclick=endGame}
+function endGame(){const g=game;game=null;$("#p-start").hidden=false;$("#game").innerHTML=g&&g.done?`<div class="card stack"><h3>כל הכבוד!</h3><div>ענית נכון על ${g.right} מתוך ${g.done}.</div></div>`:""}
+function q(w,dir){return dir==="en-he"?{q:w.en,qEn:true,a:w.he}:{q:splitVariants(w.he)[0]||w.he,qEn:false,a:w.en}}
+function nextRound(){
+  if(!game)return;
+  if(game.type==="rule")return ruleRound();
+  if(game.i>=game.queue.length)return endGame();
+  const w=game.queue[game.i],t=q(w,game.dir),g=$("#game");
+  const next=()=>{game.i++;nextRound()};
+  if(game.type==="cards"){
+    g.innerHTML=`<div class="stack">${gameHead()}<div class="card flash-card" id="fc" tabindex="0"><div><div class="q ${t.qEn?"en":""}">${esc(t.q)}</div><div id="fc-a" hidden><div class="a ${t.qEn?"":"en"}">${esc(t.a)}</div>${w.context&&!isHe(w.context)?`<div class="small muted en" style="margin-top:8px">${esc(w.context)} ${speakBtn(w.context,true)}</div>`:""}<div style="margin-top:6px">${speakBtn(w.en,true)}</div></div><div class="small muted" id="fc-hint">לחצי כדי להפוך</div></div></div>
+      <div class="row" id="fc-btns" hidden><button class="grow" id="fc-no">עוד לא</button><button class="primary grow" id="fc-yes">ידעתי</button></div></div>`;
+    const flip=()=>{$("#fc-a").hidden=false;$("#fc-hint").hidden=true;$("#fc-btns").hidden=false;if(t.qEn&&canSpeak())speakEn(w.en)};
+    $("#fc").onclick=flip;$("#fc").onkeydown=e=>{if(e.key===" "||e.key==="Enter"){e.preventDefault();flip()}};
+    $("#fc-yes").onclick=async()=>{await grade(w,true);next()};$("#fc-no").onclick=async()=>{await grade(w,false);next()};
+  }else if(game.type==="write"){
+    g.innerHTML=`<div class="stack">${gameHead()}<div class="card stack"><div class="prompt-word ${t.qEn?"en":""}">${esc(t.q)} ${t.qEn?speakBtn(w.en):""}</div>
+      <form id="wr" class="row"><input id="wr-a" type="text" class="grow" dir="${game.dir==="en-he"?"rtl":"ltr"}" placeholder="${game.dir==="en-he"?"התרגום בעברית":"in English"}" autocomplete="off" style="flex:1 1 200px"><button class="primary">בדיקה</button></form><div id="wr-f"></div></div></div>`;
+    $("#wr-a").focus();
+    $("#wr").onsubmit=async e=>{e.preventDefault();const ans=$("#wr-a").value.trim();if(!ans)return;
+      const ok=checkAnswer(w,ans,game.dir);await grade(w,ok);
+      const all=game.dir==="en-he"?w.he+((w.accept||[]).length?" · "+w.accept.join(", "):""):w.en;
+      $("#wr-f").innerHTML=`<div class="feedback ${ok?"ok":"no"}">${ok?"נכון!":"לא בדיוק."} התשובות הנכונות: <b ${game.dir==="he-en"?'class="en"':""}>${esc(all)}</b></div>
+        <div class="row" style="margin-top:10px"><button class="primary" id="wr-n">הבא</button>${ok?"":`<button class="ghost" id="wr-ok">גם התשובה שלי נכונה</button>`}</div>`;
+      $("#wr-n").onclick=next;$("#wr-n").focus();
+      const ob=$("#wr-ok");if(ob)ob.onclick=async()=>{const cur=S.words.find(x=>x.id===w.id);if(cur){const k=game.dir==="en-he"?"accept":"acceptEn";await put({...cur,[k]:[...new Set([...(cur[k]||[]),ans])],box:(cur.box||0)+1});game.right++}toast("נוסף כתשובה נכונה למילה");next()};
+      $("#wr-a").disabled=true;};
+  }else if(game.type==="choice"){
+    const others=shuffle(S.words.filter(x=>x.id!==w.id)).slice(0,3);
+    const opts=shuffle([w,...others]);
+    g.innerHTML=`<div class="stack">${gameHead()}<div class="card stack"><div class="prompt-word ${t.qEn?"en":""}">${esc(t.q)} ${t.qEn?speakBtn(w.en):""}</div>
+      <div class="opts">${opts.map(o=>`<button data-o="${o.id}" class="${t.qEn?"":"en"}">${esc(game.dir==="en-he"?o.he:o.en)}</button>`).join("")}</div><div id="ch-f"></div></div></div>`;
+    g.querySelectorAll("[data-o]").forEach(b=>b.onclick=async()=>{
+      const ok=b.dataset.o===w.id;g.querySelectorAll("[data-o]").forEach(x=>{x.disabled=true;if(x.dataset.o===w.id)x.classList.add("right")});if(!ok)b.classList.add("wrong");
+      await grade(w,ok);$("#ch-f").innerHTML=`<button class="primary" id="ch-n">הבא</button>`;$("#ch-n").onclick=next;$("#ch-n").focus()});
+  }else if(game.type==="context")contextRound(w,next);
+  bindStop();
+}
+async function contextRound(w,next){
+  const g=$("#game");
+  g.innerHTML=`<div class="stack">${gameHead()}<div class="card"><span class="spinner"></span> Claude כותב משפט עם <b class="en">${esc(w.en)}</b>…</div></div>`;bindStop();
+  let sent;
+  try{const r=await sampleFn.json(`Write ONE natural English sentence (8-16 words, CEFR B1) that uses the exact expression "${w.en}" in the meaning "${w.he}" (Hebrew). Vary the situation. Return JSON only: {"sentence":"..."}`,{modelTier:"quick",cache:false});sent=String(r.sentence||"")}
+  catch(e){g.innerHTML=`<div class="feedback no">${esc(errMsg(e))}</div>`;game=null;$("#p-start").hidden=false;return}
+  if(!game)return;
+  const re=new RegExp("("+w.en.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\w*)","i");
+  const shown=esc(sent).replace(re,"<mark class='mark'><b>$1</b></mark>");
+  g.innerHTML=`<div class="stack">${gameHead()}<div class="card stack"><div class="reader" style="font-size:1.2rem">${shown} ${speakBtn(sent)}</div>
+    <form id="cx" class="row"><input id="cx-a" type="text" class="grow" dir="rtl" placeholder="מה פירוש המילה המסומנת במשפט?" autocomplete="off" style="flex:1 1 200px"><button class="primary">בדיקה</button></form><div id="cx-f"></div></div></div>`;
+  bindStop();$("#cx-a").focus();
+  $("#cx").onsubmit=async e=>{e.preventDefault();const ans=$("#cx-a").value.trim();if(!ans)return;$("#cx-a").disabled=true;
+    let ok=checkAnswer(w,ans,"en-he"),best=w.he,note="";
+    if(!ok){$("#cx-f").innerHTML=`<span class="spinner"></span> בודק לפי ההקשר…`;
+      try{const r=await sampleFn.json(`An Israeli learner was asked what the English word/phrase "${w.en}" means in this sentence:
+"${sent}"
+Learner's Hebrew answer: "${ans}". Saved translations: "${w.he}${(w.accept||[]).length?", "+w.accept.join(", "):""}".
+Judge the MEANING in this context. Accept masculine/feminine, singular/plural, tense variants, synonyms and natural paraphrases that convey the right sense. Reject a different sense of the word.
+Return JSON only: {"correct":true|false,"best":"<best natural Hebrew translation of the word in this sentence>","note":"<one short Hebrew sentence explaining, max 15 words>"}`,{modelTier:"default",cache:false});
+        ok=!!r.correct;best=r.best||best;note=r.note||""}catch(err){note=""}}
+    await grade(w,ok);
+    $("#cx-f").innerHTML=`<div class="feedback ${ok?"ok":"no"}">${ok?"נכון!":"לא מדויק."} בהקשר הזה: <b>${esc(best)}</b>${note?`<div class="small">${esc(note)}</div>`:""}</div>
+      <div class="row" style="margin-top:10px"><button class="primary" id="cx-n">הבא</button>${ok&&!checkAnswer(w,ans,"en-he")?`<button class="ghost" id="cx-add">לשמור את התשובה שלי כתשובה נכונה</button>`:""}</div>`;
+    $("#cx-n").onclick=next;
+    const ad=$("#cx-add");if(ad)ad.onclick=async()=>{const cur=S.words.find(x=>x.id===w.id);if(cur)await put({...cur,accept:[...new Set([...(cur.accept||[]),ans])]});ad.remove();toast("נשמר")};
+  };
+}
+function rulePool(){const mine=S.rules;const titles=new Set(mine.map(r=>r.title));return [...mine,...BASIC_RULES.filter(r=>!titles.has(r.title))]}
+async function ruleRound(){
+  const g=$("#game");const rp=rulePool();if(!rp.length)return endGame();
+  const rule=rp[Math.random()*rp.length|0];
+  g.innerHTML=`<div class="stack">${gameHead()}<div class="card"><span class="spinner"></span> מנסח שאלה על "${esc(rule.title)}"…</div></div>`;bindStop();
+  let r;
+  try{r=await sampleFn.json(`Create one multiple-choice English grammar/usage question that tests this rule, saved by an Israeli learner.
+Rule title: ${rule.title}
+Rule: ${rule.body}
+Learner's examples: ${rule.examples||"(none)"}
+Write the question as an English sentence with a blank (___) or a short English prompt. Use a NEW sentence, not one of the examples. 4 options, exactly one correct.
+Return JSON only: {"question":"...","options":["...","...","...","..."],"answer":<index 0-3>,"explain":"<short Hebrew explanation, max 25 words>"}`,{modelTier:"default",cache:false})}
+  catch(e){g.innerHTML=`<div class="feedback no">${esc(errMsg(e))}</div>`;game=null;$("#p-start").hidden=false;return}
+  if(!game)return;
+  const opts=(r.options||[]).slice(0,4),ans=+r.answer;
+  g.innerHTML=`<div class="stack">${gameHead()}<div class="card stack"><div class="small muted">חוק: ${esc(rule.title)}</div><div class="reader" style="font-size:1.2rem">${esc(r.question)}</div>
+    <div class="opts">${opts.map((o,i)=>`<button class="en" data-i="${i}">${esc(o)}</button>`).join("")}</div><div id="ru-f"></div></div></div>`;
+  bindStop();
+  g.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===ans;g.querySelectorAll("[data-i]").forEach(x=>{x.disabled=true;if(+x.dataset.i===ans)x.classList.add("right")});if(!ok)b.classList.add("wrong");
+    game.done++;if(ok)game.right++;
+    $("#ru-f").innerHTML=`<div class="feedback ${ok?"ok":"no"}">${esc(r.explain||"")}</div><div class="row" style="margin-top:10px"><button class="primary" id="ru-n">שאלה נוספת</button></div>`;
+    $("#ru-n").onclick=()=>{game.i++;ruleRound()}});
+}
+
+/* ============ BASIC RULES (built-in) ============ */
+const BASIC_RULES=[
+{id:"br-a",group:"מילות יידוע",title:"A / An",body:`"a" או "an" באים לפני שם עצם אחד (יחיד) שאפשר לספור, כשמדברים עליו בפעם הראשונה או על "אחד כלשהו". בעברית אין לזה מילה.
+• a לפני צליל של עיצור: a cat, a book
+• an לפני צליל של תנועה: an apple, an egg
+• הכלל הולך לפי הצליל ולא לפי האות: an hour (ה־h לא נשמעת), a university (נשמע "יו")
+• עם מקצועות חובה להוסיף: She is a teacher.
+• לא משתמשים ב־a/an ברבים או בשמות שלא סופרים: water, music, advice`,examples:`I have a dog.
+She is eating an orange.
+He is an honest man.
+It's a useful idea.`},
+{id:"br-the",group:"מילות יידוע",title:"The",body:`"the" היא כמו ה' הידיעה בעברית: מדברים על משהו מסוים, שגם השומע יודע על מה מדובר. מתאימה ליחיד ולרבים.
+• משהו שכבר הוזכר: I saw a dog. The dog was big.
+• משהו שיש ממנו רק אחד: the sun, the moon, the world
+• עם סופרלטיב ומספרים סודרים: the best, the first
+• עם נהרות, ימים, רכסי הרים ומדינות ברבים: the Nile, the USA, the Netherlands
+• כלי נגינה: She plays the piano.
+• הגייה: "דָה" לפני עיצור (the book), "דִי" לפני תנועה (the apple)`,examples:`Close the door, please.
+The sun is hot today.
+This is the best day of my life.
+I bought a book. The book is about cats.`},
+{id:"br-zero",group:"מילות יידוע",title:"בלי a ובלי the",body:`במקרים רבים לא שמים שום מילת יידוע, גם כשבעברית היינו אומרים ה':
+• כשמדברים באופן כללי על רבים או על שמות שלא סופרים: Dogs are friendly. I love music. Life is beautiful.
+• שמות של אנשים, ערים ורוב המדינות: Dana, London, Israel
+• ארוחות: have breakfast, lunch, dinner
+• שפות ומקצועות לימוד: She speaks English. I study history.
+• ביטויים קבועים: go to school, go to bed, at home, at work, by bus`,examples:`Cats sleep a lot.
+I drink coffee every morning.
+We had dinner at home.
+He goes to work by bus.`},
+{id:"br-this",group:"מילות רמז",title:"This / That / These / Those",body:`• this = זה / זאת (קרוב, יחיד)
+• that = ההוא / ההיא (רחוק, יחיד)
+• these = אלה (קרוב, רבים)
+• those = ההם (רחוק, רבים)
+אפשר להשתמש בהן לבד (This is my car) או לפני שם עצם (this car). אחרי these/those השם ברבים: these books.`,examples:`This is my sister.
+Look at that bird!
+These shoes are new.
+Who are those people?`},
+{id:"br-some",group:"כמויות",title:"Some / Any",body:`שתיהן אומרות "קצת" או "כמה", לפני רבים או לפני שמות שלא סופרים.
+• some במשפט חיובי: I have some money.
+• any בשאלה ובשלילה: Do you have any questions? I don't have any time.
+• some גם בבקשות והצעות: Can I have some water? Would you like some tea?`,examples:`There are some apples on the table.
+Is there any milk?
+We don't have any bread.
+Would you like some cake?`},
+{id:"br-much",group:"כמויות",title:"Much / Many / A lot of",body:`• many = הרבה, לפני דברים שסופרים (ברבים): many friends, many cars
+• much = הרבה, לפני דברים שלא סופרים: much water, much time. בעיקר בשאלה ובשלילה.
+• a lot of מתאים לשניהם, בעיקר במשפט חיובי: a lot of friends, a lot of time
+• בשאלות: How many? (כמה, לדברים שסופרים) / How much? (כמה, לכמות או למחיר)`,examples:`How many brothers do you have?
+I don't have much time.
+She has a lot of books.
+How much is this shirt?`},
+{id:"br-time",group:"מילות יחס",title:"In / On / At לזמן",body:`• at לשעה ולזמן מדויק: at 5 o'clock, at noon, at night, at the weekend (בריטית)
+• on ליום ולתאריך: on Monday, on May 3rd, on my birthday
+• in לתקופה ארוכה יותר: in May, in 2025, in the summer, in the morning
+טיפ: מהקטן לגדול: at (נקודה), on (יום), in (חודש, עונה, שנה).`,examples:`The class starts at 9:00.
+I was born on June 12th.
+We go to the beach in the summer.
+I drink coffee in the morning.`},
+{id:"br-place",group:"מילות יחס",title:"In / On / At למקום",body:`• in = בתוך: in the box, in the room, in Tel Aviv, in the car
+• on = על משטח: on the table, on the wall, on the floor, on the bus
+• at = בנקודה או במקום של פעילות: at the door, at the bus stop, at school, at work, at home`,examples:`The keys are in my bag.
+There is a picture on the wall.
+I'll meet you at the station.
+She is at work now.`},
+{id:"br-be",group:"פעלים בסיסיים",title:"Am / Is / Are",body:`הפועל to be (להיות). בעברית מדלגים עליו בהווה ("אני עייפה"), באנגלית חובה: I am tired.
+• I am
+• he / she / it is
+• you / we / they are
+• שלילה: מוסיפים not: I am not, she isn't, they aren't
+• שאלה: מקדימים את הפועל: Are you ready? Is it cold?
+• בעבר: was (I, he, she, it), were (you, we, they)`,examples:`I am a student.
+She is not at home.
+Are they your friends?
+We were happy yesterday.`},
+{id:"br-do",group:"פעלים בסיסיים",title:"Do / Does / Did",body:`פעלי עזר לשאלה ולשלילה בפעלים רגילים.
+• do עם I, you, we, they: Do you like tea? I don't know.
+• does עם he, she, it, והפועל חוזר לצורת הבסיס (בלי s): Does she work here? He doesn't eat meat.
+• did בעבר לכל הגופים, והפועל בצורת הבסיס: Did you see it? I didn't go.
+טעות נפוצה: She doesn't likes ✗, She doesn't like ✓`,examples:`Do you speak Hebrew?
+He doesn't live here.
+Did you call your mother?
+Where does she work?`},
+{id:"br-have",group:"פעלים בסיסיים",title:"Have / Has",body:`"יש לי" באנגלית זה I have.
+• have עם I, you, we, they
+• has עם he, she, it
+• שלילה ושאלה עם do/does: I don't have a car. Does he have a brother?
+• בעבר: had לכל הגופים`,examples:`I have two children.
+She has a new phone.
+Do you have a pen?
+We had a great time.`},
+{id:"br-there",group:"פעלים בסיסיים",title:"There is / There are",body:`כך אומרים "יש" במובן של קיום (יש חתול בגינה).
+• there is ליחיד ולשמות שלא סופרים: There is a cat in the garden. There is some milk.
+• there are לרבים: There are three chairs.
+• שלילה: There isn't / There aren't
+• שאלה: Is there…? / Are there…?
+• בעבר: there was / there were`,examples:`There is a bank near my house.
+There are many people here.
+Is there a problem?
+There weren't any tickets left.`},
+{id:"br-poss",group:"כינויים",title:"My / Your / His / Her … ו־'s",body:`כינויי שייכות באים לפני שם העצם (בעברית בסוף: הספר שלי = my book).
+• my (שלי), your (שלך), his (שלו), her (שלה), its (של חפץ או חיה), our (שלנו), their (שלהם)
+• של מישהו עם שם: מוסיפים 's: Dana's car, my mother's house
+• ברבים שמסתיימים ב־s מוסיפים רק ': my parents' house
+• זהירות: its (שלו, של חפץ) שונה מ־it's (= it is)`,examples:`This is my brother.
+Her name is Noa.
+The dog is eating its food.
+Is this Tom's jacket?`},
+{id:"br-pron",group:"כינויים",title:"I / Me, He / Him …",body:`לכל גוף יש שתי צורות:
+• מי שעושה את הפעולה (לפני הפועל): I, you, he, she, it, we, they
+• מי שהפעולה נעשית עליו (אחרי הפועל או אחרי מילת יחס): me, you, him, her, it, us, them
+"אותי", "לי", "איתי" כולם me: Call me. Give it to me. Come with me.
+את I כותבים תמיד באות גדולה.`,examples:`She loves him.
+He loves her.
+Can you help us?
+They invited me to the party.`},
+{id:"br-conj",group:"מילות קישור",title:"And / But / Or / So / Because",body:`• and = ו, גם: tea and coffee
+• but = אבל: It's small but nice.
+• or = או: Tea or coffee?
+• so = אז, לכן (התוצאה): I was tired, so I went to bed.
+• because = כי, בגלל ש (הסיבה): I went to bed because I was tired.`,examples:`I like cats and dogs.
+It's expensive but good.
+Do you want pizza or pasta?
+It was raining, so we stayed home.`},
+{id:"br-to",group:"מילות יחס",title:"To",body:`• כיוון, "אל" / "ל": go to school, come to me, from Sunday to Friday
+• לפני פועל בצורת המקור ("ל" של להפריד, ללכת): I want to eat. She likes to read.
+• לא אומרים go to home ✗, אלא go home ✓
+• אחרי can, must, should, will לא שמים to: I can swim ✓, I can to swim ✗`,examples:`We are going to the beach.
+I want to learn English.
+She sent a letter to her friend.
+I need to go home.`},
+{id:"br-of",group:"מילות יחס",title:"Of / For / With",body:`• of = של, מתוך: a cup of tea, the end of the movie, one of my friends
+• for = בשביל, עבור, במשך: This is for you. I waited for an hour.
+• with = עם, באמצעות: I live with my sister. Cut it with a knife.`,examples:`She drank a glass of water.
+This gift is for you.
+I lived there for two years.
+Come with us!`},
+{id:"br-modal",group:"פעלים בסיסיים",title:"Can / Should / Must",body:`פעלים מיוחדים שבאים לפני פועל בצורת הבסיס, בלי to ובלי s:
+• can = יכול, יודע: I can swim. Can you help me? (שלילה: can't)
+• could = יכולתי (עבר), או בקשה מנומסת: Could you open the window?
+• should = כדאי, צריך (עצה): You should rest.
+• must = חייב: You must wear a seatbelt. (mustn't = אסור)`,examples:`She can speak three languages.
+You should drink more water.
+We must leave now.
+Could you repeat that, please?`},
+{id:"br-will",group:"פעלים בסיסיים",title:"Will / Going to",body:`שתי דרכים לדבר על העתיד:
+• will להחלטה של הרגע, להבטחה ולניחוש: I'll call you later. It will rain tomorrow.
+• going to לתוכנית שכבר החלטנו עליה, או למשהו שרואים שעומד לקרות: I'm going to visit my aunt on Friday. Look at the clouds, it's going to rain.
+שלילה: won't = will not`,examples:`I think she will like it.
+We're going to move next month.
+I won't tell anyone.
+Watch out! You're going to fall!`}
+];
+/* ============ RULES ============ */
+let rQuery="";
+let rTab="mine";
+function viewRules(){
+  $("#view").innerHTML=`<div class="stack">
+    <div class="row"><h2 class="grow">חוקי אנגלית</h2><button id="r-add">+ חוק חדש</button></div>
+    <div class="seg" role="tablist">${[["mine","החוקים שלי"],["basic","חוקי יסוד"]].map(([k,l])=>`<button role="tab" data-rt="${k}" class="${rTab===k?"on":""}">${l}</button>`).join("")}</div>
+    <p class="muted small" style="margin:0" id="r-desc"></p>
+    <input id="r-q" type="text" dir="auto" placeholder="חיפוש בחוקים" value="${esc(rQuery)}">
+    <div id="r-list" class="stack"></div></div>`;
+  $("#r-add").onclick=()=>editRule(null);
+  $("#r-q").oninput=e=>{rQuery=e.target.value;renderRuleList()};
+  document.querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>{rTab=b.dataset.rt;document.querySelectorAll("[data-rt]").forEach(x=>x.classList.toggle("on",x===b));renderRuleList()});
+  renderRuleList();
+}
+/* Isolate English runs inside Hebrew text so punctuation stays in place */
+function bidi(t){const re=/[A-Za-z][A-Za-z0-9'’&,.!?:()\/…✗✓ -]*[A-Za-z0-9.!?)✗✓]|[A-Za-z]/g;let out="",i=0;String(t).replace(re,(m,o)=>{out+=esc(t.slice(i,o))+`<span class="lat">${esc(m)}</span>`;i=o+m.length;return m});return out+esc(t.slice(i))}
+function renderBasic(el,q){
+  const rs=BASIC_RULES.filter(r=>!q||(r.title+" "+r.body+" "+r.examples+" "+r.group).toLowerCase().includes(q));
+  if(!rs.length){el.innerHTML=`<div class="card empty">אין חוקים שמתאימים לחיפוש.</div>`;return}
+  let last="",html="";
+  rs.forEach(r=>{if(r.group!==last){html+=`<div class="label">${esc(r.group)}</div>`;last=r.group}
+    const have=S.rules.some(m=>m.title===r.title);
+    html+=`<details class="card rule"><summary class="row" style="cursor:pointer"><h3 class="grow en" style="text-align:right">${esc(r.title)}</h3><span class="small muted">${have?"✓ שמור אצלך":""}</span></summary>
+      <div class="body" style="margin-top:8px">${bidi(r.body)}</div><div class="ex">${esc(r.examples)}</div>
+      <div class="row" style="margin-top:10px">${have?"":`<button data-copy="${r.id}">שמירה בחוקים שלי</button>`}${speakBtn(r.examples.replace(/\n/g," "))}</div></details>`});
+  el.innerHTML=html;
+  el.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{const r=BASIC_RULES.find(x=>x.id===b.dataset.copy);
+    await put({type:"rule",id:uid("r"),title:r.title,body:r.body,examples:r.examples,createdAt:Date.now()});toast("נשמר בחוקים שלך. אפשר לערוך שם ולהוסיף דוגמאות.");renderRuleList()});
+}
+function weekLabel(ts){const d=new Date(ts);const s=new Date(d);s.setDate(d.getDate()-d.getDay());return "שבוע של "+s.toLocaleDateString("he-IL",{day:"numeric",month:"long"})}
+function renderRuleList(){
+  const el=$("#r-list");if(!el)return;
+  const q=rQuery.trim().toLowerCase();
+  const d=$("#r-desc");if(d)d.textContent=rTab==="basic"?`${BASIC_RULES.length} חוקים למילים הקטנות שחוזרות בכל משפט: the, a, in, on, is, do ועוד. לחצי על חוק כדי לפתוח אותו.`:"כאן נאספים החוקים והדוגמאות שלך מהשבוע. משחק \"חוקים\" בתרגול שואל שאלות עליהם ועל חוקי היסוד.";
+  if(rTab==="basic")return renderBasic(el,q);
+  const rs=S.rules.filter(r=>!q||(r.title+" "+r.body+" "+(r.examples||"")).toLowerCase().includes(q));
+  if(!rs.length){el.innerHTML=`<div class="card empty">${S.rules.length?"אין חוקים שמתאימים לחיפוש.":`עוד אין חוקים. לדוגמה: <b>Present Perfect</b>, "have/has + V3 לפעולה שהתחילה בעבר ונמשכת", עם דוגמה כמו <span class="en">I have lived here for five years.</span><br><br>אפשר גם להתחיל מחוקי היסוד ולשמור אותם כאן.`}</div>`;return}
+  let lastW="",html="";
+  rs.forEach(r=>{const wl=weekLabel(r.createdAt||Date.now());if(wl!==lastW){html+=`<div class="label">${esc(wl)}</div>`;lastW=wl}
+    html+=`<article class="card rule"><div class="row"><h3 class="grow">${esc(r.title)}</h3><button class="ghost" data-r="${r.id}">עריכה</button></div><div class="body">${bidi(r.body)}</div>${r.examples?`<div class="ex">${esc(r.examples)}</div>`:""}</article>`});
+  el.innerHTML=html;
+  el.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>editRule(S.rules.find(r=>r.id===b.dataset.r)));
+}
+function editRule(r){
+  const isNew=!r;r=r||{type:"rule",id:uid("r"),title:"",body:"",examples:"",createdAt:Date.now()};
+  openSheet(`<div class="row"><h2 class="grow">${isNew?"חוק חדש":"עריכת חוק"}</h2><button class="icon-btn" id="e-x" aria-label="סגירה">✕</button></div>
+    <label class="label" for="r-t">שם החוק</label><input id="r-t" type="text" dir="auto" value="${esc(r.title)}" placeholder="Present Perfect">
+    <label class="label" for="r-b">ההסבר</label><textarea id="r-b" dir="auto" placeholder="מתי משתמשים, איך בונים">${esc(r.body)}</textarea>
+    <label class="label" for="r-e">דוגמאות (שורה לכל דוגמה)</label><textarea id="r-e" dir="ltr" class="en">${esc(r.examples||"")}</textarea>
+    <div class="row"><button class="primary" id="r-save">שמירה</button>${isNew?"":`<button class="danger" id="r-del">מחיקה</button>`}</div><div id="r-confirm"></div>`,()=>{
+    $("#e-x").onclick=closeSheet;
+    $("#r-save").onclick=async()=>{const title=$("#r-t").value.trim();if(!title){toast("צריך שם לחוק");return}
+      await put({...r,title,body:$("#r-b").value.trim(),examples:$("#r-e").value.trim()});closeSheet();toast("החוק נשמר");renderRuleList()};
+    const d=$("#r-del");if(d)d.onclick=()=>{$("#r-confirm").innerHTML=`<div class="feedback no row"><span class="grow">למחוק את החוק?</span><button class="danger" id="r-yes">כן, למחוק</button><button id="r-no">ביטול</button></div>`;
+      $("#r-yes").onclick=async()=>{await del(r);closeSheet();renderRuleList()};$("#r-no").onclick=()=>$("#r-confirm").innerHTML=""};
+    if(isNew)$("#r-t").focus();
+  });
+}
+
+/* ============ READING ============ */
+let rLevel="all",readerOpen=null;
+function allBooks(){return [...BOOKS,...S.stories.map(s=>({...s,mine:true}))]}
+function viewRead(){
+  readerOpen=null;
+  const books=allBooks().filter(b=>rLevel==="all"||b.level===rLevel).sort((a,b)=>LEVELS.indexOf(a.level)-LEVELS.indexOf(b.level));
+  $("#view").innerHTML=`<div class="stack">
+    <div class="row"><h2 class="grow">ספריית קריאה</h2><button id="gen" ${sampleFn?"":"hidden"}>+ ספרון חדש</button></div>
+    <p class="muted small" style="margin:0">לחיצה על מילה בטקסט מציגה תרגום לפי המשפט, ואפשר לערוך ולשמור. מילים ששמרת מסומנות בצהוב.</p>
+    <div class="chips">${["all",...LEVELS].map(l=>`<button class="chip ${rLevel===l?"on":""}" data-l="${l}">${l==="all"?"כל הרמות":l+" · "+LEVEL_HE[l]}</button>`).join("")}</div>
+    <div class="books">${books.map(b=>`<button class="book card" data-b="${b.id}"><span class="row"><span class="lvl">${b.level}</span>${b.mine?`<span class="small muted">נכתב בשבילך</span>`:""}</span><span class="t">${esc(b.title)}</span><span class="h">${esc(b.he||"")}</span><span class="small muted">${b.text.split(/\s+/).length} מילים</span></button>`).join("")}</div></div>`;
+  document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{rLevel=b.dataset.l;viewRead()});
+  document.querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>openBook(allBooks().find(x=>x.id===b.dataset.b)));
+  const g=$("#gen");if(g)g.onclick=genStory;
+}
+function genStory(){
+  openSheet(`<div class="row"><h2 class="grow">ספרון חדש</h2><button class="icon-btn" id="e-x" aria-label="סגירה">✕</button></div>
+    <label class="label" for="g-l">רמה</label><select id="g-l">${LEVELS.map(l=>`<option ${l==="B1"?"selected":""}>${l}</option>`).join("")}</select>
+    <label class="label" for="g-t">נושא או סיפור מוכר (לא חובה)</label><input id="g-t" type="text" dir="auto" placeholder="למשל: הלוויתן מובי דיק, טיול לים, עוזי והעכבר">
+    <label class="row small"><input type="checkbox" id="g-w" checked style="width:auto"> לשלב מילים מאוצר המילים שלי</label>
+    <button class="primary" id="g-go">כתיבת הספרון</button><div id="g-st"></div>`,()=>{
+    $("#e-x").onclick=closeSheet;
+    $("#g-go").onclick=async()=>{const lv=$("#g-l").value,topic=$("#g-t").value.trim(),useW=$("#g-w").checked;
+      $("#g-go").disabled=true;$("#g-st").innerHTML=`<span class="spinner"></span> כותב…`;
+      const len={A1:"120-160",A2:"180-230",B1:"250-320",B2:"300-380",C1:"350-420",C2:"380-450"}[lv];
+      const words=useW?shuffle(S.words.filter(w=>w.kind!=="phrase")).slice(0,10).map(w=>w.en):[];
+      try{const r=await sampleFn.json(`Write a short English reading text for an adult Israeli learner at CEFR level ${lv}. Length: ${len} words. ${topic?`Topic or story to adapt (retell a public-domain classic in your own words if one is named): ${topic}.`:"Choose a charming story or a short retelling of a public-domain classic."} Use vocabulary and grammar strictly appropriate to ${lv}. ${words.length?`Naturally include some of these words: ${words.join(", ")}.`:""} Separate paragraphs with a blank line.
+Return JSON only: {"title":"<English title>","he":"<Hebrew title>","text":"<the story>"}`,{modelTier:"default",cache:false});
+        const st={type:"story",id:uid("s"),level:lv,title:String(r.title||"A Story"),he:String(r.he||""),text:String(r.text||"").replace(/\r/g,""),createdAt:Date.now()};
+        if(!st.text){throw {}}await put(st);closeSheet();openBook({...st,mine:true});
+      }catch(e){$("#g-st").innerHTML=`<div class="feedback no">${esc(errMsg(e))}</div>`;$("#g-go").disabled=false}};
+  });
+}
+function savedSet(){const s=new Set();S.words.forEach(w=>s.add(w.en.toLowerCase()));return s}
+function isSavedToken(tok,set){const t=tok.toLowerCase().replace(/[’']s$/,"");if(set.has(t))return true;for(const suf of ["s","es","ed","d","ing","ly"])if(t.endsWith(suf)&&set.has(t.slice(0,-suf.length)))return true;return false}
+function openBook(b){
+  readerOpen=b;const set=savedSet();const sentences=[];
+  const paras=b.text.split(/\n\s*\n/).map(p=>{
+    return p.split(/(?<=[.!?]["”]?)\s+/).map(sen=>{const si=sentences.push(sen)-1;
+      return sen.split(/([A-Za-z][A-Za-z'’-]*[A-Za-z]|[A-Za-z])/).map((part,i)=>i%2?`<span class="w${isSavedToken(part,set)?" saved":""}" data-s="${si}" tabindex="0">${esc(part)}</span>`:esc(part).replace(/\n/g,"<br>")).join("");
+    }).join(" ");
+  });
+  $("#view").innerHTML=`<div class="stack">
+    <div class="row"><button class="ghost" id="rd-back">→ לספרייה</button><span class="grow"></span>${b.mine?`<button class="ghost danger" id="rd-del">מחיקת הספרון</button>`:""}</div>
+    <div><span class="lvl">${b.level}</span></div>
+    <h2 class="en" style="text-align:left;font-family:var(--f-en);font-size:1.7rem">${esc(b.title)}</h2>
+    <div class="muted">${esc(b.he||"")}</div>
+    ${canSpeak()?`<div class="row"><button id="rd-listen">🔊 האזנה לסיפור</button><button id="rd-slow" class="ghost">🐢 לאט</button></div>`:""}
+    <div class="reader" id="reader">${paras.map(p=>`<p>${p}</p>`).join("")}</div>
+    <button class="ghost" id="rd-back2">→ חזרה לספרייה</button><div id="rd-confirm"></div></div>`;
+  window.scrollTo(0,0);
+  $("#rd-back").onclick=$("#rd-back2").onclick=()=>{stopSpeak();viewRead()};
+  let playing=false;const lb=$("#rd-listen"),sb=$("#rd-slow");
+  const play=rate=>{if(playing){stopSpeak();playing=false;lb.textContent="🔊 האזנה לסיפור";return}
+    playing=true;lb.textContent="⏹ עצירה";const parts=b.text.split(/\n\s*\n/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
+    const chunks=[];parts.forEach(p=>{while(p.length>1800){const cut=p.lastIndexOf(". ",1800)+1||1800;chunks.push(p.slice(0,cut));p=p.slice(cut).trim()}chunks.push(p)});
+    Promise.resolve(speakEn(chunks,rate)).finally(()=>{playing=false;if(lb.isConnected)lb.textContent="🔊 האזנה לסיפור"})};
+  if(lb){lb.onclick=()=>play(1);sb.onclick=()=>{if(playing)stopSpeak(),playing=false;play(0.75)}}
+  const d=$("#rd-del");if(d)d.onclick=()=>{$("#rd-confirm").innerHTML=`<div class="feedback no row"><span class="grow">למחוק את הספרון?</span><button class="danger" id="rd-yes">כן</button><button id="rd-no">ביטול</button></div>`;$("#rd-yes").onclick=async()=>{await del(S.stories.find(s=>s.id===b.id)||b);viewRead()};$("#rd-no").onclick=()=>$("#rd-confirm").innerHTML=""};
+  $("#reader").addEventListener("click",e=>{const w=e.target.closest(".w");if(w)wordPopup(w,sentences[+w.dataset.s])});
+  $("#reader").addEventListener("keydown",e=>{const w=e.target.closest(".w");if(w&&(e.key==="Enter"||e.key===" ")){e.preventDefault();wordPopup(w,sentences[+w.dataset.s])}});
+}
+async function wordPopup(span,sentence){
+  closeSheet();span.classList.add("sel");
+  const word=span.textContent.replace(/[’]/g,"'");
+  const saved=(findSaved(word)||[])[0]||S.words.find(w=>isSavedToken(word,new Set([w.en.toLowerCase()])));
+  const st={res:null,err:null,chosen:saved?saved.he:"",sent:null,sentErr:false};
+  const draw=()=>{
+    const r=st.res;
+    const sh=$(".sheet .in");if(!sh)return;
+    sh.innerHTML=`<div class="row"><span class="term en grow" style="text-align:left">${esc(word)} ${speakBtn(word,true)}</span>${r&&r.pos?`<span class="pos">${esc(r.pos)}</span>`:""}<button class="icon-btn" id="e-x" aria-label="סגירה">✕</button></div>
+      ${canSpeak()?`<div class="row"><button type="button" data-speak="${esc(word)}">🔊 המילה</button><button type="button" data-speak="${esc(sentence)}">🔊 המשפט</button><button type="button" class="ghost" data-speak="${esc(sentence)}" data-slow="1">🐢 משפט לאט</button></div>`:""}
+      <div class="small muted en" style="text-align:left">${esc(sentence).replace(new RegExp("\\b("+word.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")\\b"),"<b>$1</b>")}</div>
+      ${sampleFn?`<div class="known" style="background:var(--paper)"><div class="label">תרגום המשפט</div>${st.sent?esc(st.sent):st.sentErr?`<span class="muted">לא הצלחתי לתרגם את המשפט.</span>`:`<span class="spinner"></span>`}</div>`:""}
+      ${saved?`<div class="known">שמור אצלך: <b class="en">${esc(saved.en)}</b> = ${esc(saved.he)}</div>`:""}
+      ${!r&&!st.err&&sampleFn?`<div><span class="spinner"></span> מתרגם לפי המשפט…</div>`:""}
+      ${st.err?`<div class="feedback no">${esc(st.err)}</div>`:""}
+      ${r&&r.ctxNote?`<div class="known">${esc(r.ctxNote)}</div>`:""}
+      ${r?`<div class="label">בהקשר הזה${r.alternatives.length?" · ומשמעויות אחרות":""}</div><div class="chips">${[{text:r.primary,note:""},...r.alternatives].filter(a=>a.text).map(a=>`<button class="chip ${normHe(st.chosen)===normHe(a.text)?"on":""}" data-t="${esc(a.text)}">${esc(a.text)}${a.note?`<span class="note">${esc(a.note)}</span>`:""}</button>`).join("")}</div>`:""}
+      <label class="label" for="pw-en">לשמור כ־</label><input id="pw-en" type="text" dir="ltr" class="en" value="${esc(saved?saved.en:(r&&r.en&&r.en.toLowerCase()!==word.toLowerCase()?word:word).toLowerCase())}">
+      <label class="label" for="pw-he">התרגום (אפשר לערוך)</label><input id="pw-he" type="text" dir="rtl" value="${esc(st.chosen)}">
+      <div class="row"><button class="primary" id="pw-save">${saved?"עדכון באוצר המילים":"שמירה באוצר המילים"}</button></div>`;
+    $("#e-x").onclick=closeSheet;
+    sh.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{st.chosen=b.dataset.t;draw()});
+    $("#pw-he").oninput=e=>st.chosen=e.target.value;
+    $("#pw-save").onclick=async()=>{const en=$("#pw-en").value.trim(),he=$("#pw-he").value.trim();if(!en||!he){toast("צריך מילה ותרגום");return}
+      if(r&&r.primary&&normHe(he)!==normHe(r.primary))S.learn.push({term:`${word} (in: ${sentence.slice(0,80)})`,ai:r.primary,user:he}),saveLearn();
+      const ex=saved||S.words.find(w=>normEn(w.en)===normEn(en));
+      const accept=[...new Set([he,...(r&&normHe(he)===normHe(r.primary)?r.accepted:[])])];
+      if(ex)await put({...ex,en,he,accept:[...new Set([...(ex.accept||[]),...accept])]});
+      else await put({type:"word",id:uid("w"),kind:en.includes(" ")?"phrase":"word",en,he,accept,acceptEn:[],pos:r?r.pos:"",context:sentence,createdAt:Date.now(),box:0,seen:0,right:0});
+      document.querySelectorAll("#reader .w").forEach(x=>{if(isSavedToken(x.textContent,new Set([en.toLowerCase()])))x.classList.add("saved")});
+      closeSheet();toast("נשמר באוצר המילים")};
+  };
+  openSheet("",()=>{});draw();
+  if(!sampleFn){if(!saved)st.err="התרגום האוטומטי עובד כשפותחים את הקישור ב־claude.ai. אפשר להקליד תרגום.";draw();return}
+  translateSentence(sentence).then(t=>{st.sent=t}).catch(()=>{st.sentErr=true}).finally(()=>{if(span.classList.contains("sel"))draw()});
+  try{st.res=await translate(word,sentence);if(!st.chosen)st.chosen=st.res.primary}catch(e){st.err=errMsg(e)}
+  if(span.classList.contains("sel"))draw();
+}
+
+/* ============ SETTINGS, BACKUP ============ */
+function exportData(){return JSON.stringify({app:"milim-sheli",v:1,exported:new Date().toISOString(),words:S.words,rules:S.rules,stories:S.stories,learn:S.learn},null,1)}
+async function doExport(stEl){
+  const data=exportData(),name="milim-sheli-"+new Date().toISOString().slice(0,10)+".json";
+  if(window.STANDALONE){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove();stEl.innerHTML=`<div class="feedback ok">הקובץ ירד למחשב או לטלפון.</div>`;return}
+  let d=null;try{d=window.claude&&await claude.use("downloads")}catch(e){}
+  if(d){try{await d.save({filename:name,data});stEl.innerHTML=`<div class="feedback ok">הקובץ נשמר.</div>`;return}catch(e){if(e&&e.code==="declined"){stEl.innerHTML="";return}}}
+  try{await navigator.clipboard.writeText(data);stEl.innerHTML=`<div class="feedback ok">לא הצלחתי לשמור קובץ, אז העתקתי את כל הנתונים. אפשר להדביק אותם בייבוא.</div>`}
+  catch(e){stEl.innerHTML=`<div class="feedback no">הייצוא לא הצליח.</div>`}
+}
+async function doImport(text,stEl){
+  let d;try{d=JSON.parse(text)}catch(e){stEl.innerHTML=`<div class="feedback no">זה לא קובץ גיבוי של מילים שלי.</div>`;return}
+  if(!d||!Array.isArray(d.words)){stEl.innerHTML=`<div class="feedback no">זה לא קובץ גיבוי של מילים שלי.</div>`;return}
+  let n=0;
+  for(const [k,t] of [["words","word"],["rules","rule"],["stories","story"]])for(const it of (d[k]||[])){if(!it||!it.id||it.type!==t)continue;if(listFor(t).some(x=>x.id===it.id))continue;await put(it);n++}
+  if(Array.isArray(d.learn)&&d.learn.length){const seen=new Set(S.learn.map(l=>l.term+"|"+l.user));d.learn.forEach(l=>{if(l&&!seen.has(l.term+"|"+l.user))S.learn.push(l)});saveLearn()}
+  stEl.innerHTML=`<div class="feedback ok">${n?`נוספו ${n} פריטים.`:"הכול כבר היה כאן. לא נוסף שום דבר חדש."}</div>`;rerenderSoft();
+}
+function openSettings(){
+  const st=!!window.STANDALONE,key=st?getKey():"";
+  openSheet(`<div class="row"><h2 class="grow">הגדרות וגיבוי</h2><button class="icon-btn" id="e-x" aria-label="סגירה">✕</button></div>
+    ${st?`<div class="stack" style="gap:8px"><div class="label">תרגום חכם עם Claude</div>
+      <div class="small muted">${key?"המפתח שמור. התרגום מתאים להקשר, עם ביטויים שימושיים, תרגול לפי משפט, שאלות על חוקים וספרונים חדשים.":"בלי מפתח, התרגום נעשה בשירות תרגום חינמי ופשוט יותר: בלי ביטויים שימושיים ובלי התאמה להקשר. עם מפתח של Claude כל התכונות עובדות."}</div>
+      <input id="k" type="password" dir="ltr" autocomplete="off" placeholder="sk-ant-..." value="${esc(key)}">
+      <div class="row"><button class="primary" id="k-save">שמירת המפתח</button>${key?`<button class="danger" id="k-clear">מחיקת המפתח</button>`:""}</div>
+      <div class="small muted">המפתח נשמר רק בדפדפן הזה ונשלח רק ל־api.anthropic.com. את מפתח יוצרים ב־platform.claude.com, והתשלום הוא לפי שימוש.</div></div>`:""}
+    <div class="stack" style="gap:8px"><div class="label">גיבוי והעברה</div>
+      <div class="small muted">${st?"המילים נשמרות בדפדפן הזה. כדאי לייצא גיבוי מדי פעם. כדי להעביר מילים מהגרסה ב־claude.ai, מייצאים שם ומייבאים כאן.":"ייצוא שומר קובץ עם כל המילים, החוקים והספרונים שלך. אפשר לייבא אותו בגרסה העצמאית של האפליקציה, או לשמור כגיבוי."}</div>
+      <div class="row"><button id="ex">ייצוא לקובץ</button><button id="im-btn">ייבוא מקובץ</button><input type="file" id="im" accept=".json,application/json" hidden></div>
+      <details><summary class="small" style="cursor:pointer;color:var(--accent)">ייבוא מטקסט מודבק</summary><textarea id="im-txt" dir="ltr" placeholder="{...}"></textarea><button id="im-go" style="margin-top:6px">ייבוא</button></details>
+      <div id="set-st"></div></div>`,()=>{
+    $("#e-x").onclick=closeSheet;const stEl=$("#set-st");
+    $("#ex").onclick=()=>doExport(stEl);
+    $("#im-btn").onclick=()=>$("#im").click();
+    $("#im").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>doImport(String(r.result),stEl);r.readAsText(f)};
+    $("#im-go").onclick=()=>doImport($("#im-txt").value,stEl);
+    const ks=$("#k-save");if(ks)ks.onclick=()=>{setKey($("#k").value.trim());toast("המפתח נשמר");closeSheet();rerenderSoft();if(current==="practice"&&!game)viewPractice()};
+    const kc=$("#k-clear");if(kc)kc.onclick=()=>{setKey("");toast("המפתח נמחק");closeSheet()};
+  });
+}
+$("#settings-btn").onclick=openSettings;
+
+/* ============ BOOT ============ */
+lsLoad();setSync("local");route();initCaps();
+</script>
