@@ -158,7 +158,7 @@ const FIXED_YEARS = [2024,2025,2026];
 const MONTHS = ['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'];
 const DEFAULT_SETTINGS = {
   targets:{10:{req:60,exc:60,pot:50},11:{req:30,exc:30,pot:20},12:{req:0,exc:60,pot:50}},
-  th:{jump:20,drop:1,gap:10,streak:3}, mayaUrl:''
+  th:{jump:20,drop:1,gap:10,streak:3}, mayaUrl:'', tribuUrl:''
 };
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -454,10 +454,11 @@ function shell(){
     <button class="btn pri" data-act="demo">הצגת הדגמה</button></div>`;
   const r = route().split('/')[0];
   const an = anomalies(), anCount = an.jump.length + an.drop.length + an.gap.length + an.streak.length;
-  const maya = safeUrl(S.settings.mayaUrl);
+  const maya = safeUrl(S.settings.mayaUrl), tribu = safeUrl(S.settings.tribuUrl);
   const nav = NAV.map(([k,l]) => k === 'sep' ? '<div class="sep"></div>' :
     `<a href="#${k}"${(r===k || (k==='grades' && r==='grade')) ? ' aria-current="page"' : ''}>${l}${k==='anomalies' && anCount ? `<span class="badge">${anCount}</span>` : ''}</a>`).join('')
-    + (maya ? `<a class="ext" href="${esc(maya)}" target="_blank" rel="noopener noreferrer">מערכת מאיה ↗</a>` : `<a class="ext" href="#prefs">קישור למערכת מאיה</a>`);
+    + (maya ? `<a class="ext" href="${esc(maya)}" target="_blank" rel="noopener noreferrer">מערכת מאיה ↗</a>` : `<a class="ext" href="#prefs">קישור למערכת מאיה</a>`)
+    + (tribu ? `<a class="ext" href="${esc(tribu)}" target="_blank" rel="noopener noreferrer">טריביו ↗</a>` : '');
   const views = {home:vHome, grades:vGrades, grade:vGrade, places:vPlaces, tracking:vTracking, anomalies:vAnomalies,
     import:vImport, compare:vCompare, excellence:vExcellence, export:vExport, prefs:vPrefs};
   const body = (views[r] || vHome)();
@@ -1123,7 +1124,7 @@ async function downloadReport(id){
 function vPrefs(){
   const th = S.settings.th, sy = SY();
   const syOpts = []; for (let y = currentSY() - 2; y <= currentSY() + 1; y++) syOpts.push(y);
-  return `<div class="head"><div><h1>הגדרות</h1><p>יעדים, ספי חריגים, שנת לימוד, קישור למערכת מאיה וניהול נתונים</p></div><button class="btn pri" data-act="save-prefs">שמירת הגדרות</button></div>
+  return `<div class="head"><div><h1>הגדרות</h1><p>יעדים, ספי חריגים, שנת לימוד, קישורים למאיה ולטריביו וניהול נתונים</p></div><button class="btn pri" data-act="save-prefs">שמירת הגדרות</button></div>
   <div class="panel"><h2>יעדי שעות לפי שכבה</h2><div class="tbl-wrap"><table><thead><tr><th>שכבה</th><th>חובה</th><th>הצטיינות</th><th>פוטנציאל</th></tr></thead><tbody>
     ${[10,11,12].map(g => { const t = tgt(g); return `<tr><td><b>${GR[g]}</b></td>${['req','exc','pot'].map(k => `<td><input type="number" min="0" id="t-${g}-${k}" data-tg="${g}" data-k="${k}" value="${t[k]}"></td>`).join('')}</tr>`; }).join('')}
   </tbody></table></div><p class="small muted" style="margin:8px 0 0">היעדים נמדדים מול השעות המאושרות שנצברו בשנת השכבה. יעד שנקבע לכיתה או לתלמיד גובר על יעד החובה של השכבה.</p></div>
@@ -1136,7 +1137,8 @@ function vPrefs(){
     <div class="panel" style="display:flex;flex-direction:column;gap:12px"><h2>כללי</h2>
       <label class="f">שנת לימוד נוכחית<select id="p-sy">${syOpts.map(y => `<option value="${y}"${y===sy?' selected':''}>${syFull(y)}</option>`).join('')}</select></label>
       <label class="f">קישור למערכת מאיה<input type="url" id="p-maya" dir="ltr" placeholder="https://" value="${esc(S.settings.mayaUrl || '')}"></label>
-      <p class="small muted" style="margin:0">הקישור מופיע בתפריט הניווט ונפתח בלשונית חדשה. יש להזין כתובת שמתחילה ב־https.</p></div>
+      <label class="f">קישור למערכת טריביו (משרד החינוך)<input type="url" id="p-tribu" dir="ltr" placeholder="https://" value="${esc(S.settings.tribuUrl || '')}"></label>
+      <p class="small muted" style="margin:0">הקישורים מופיעים בתפריט הניווט ונפתחים בלשונית חדשה. יש להזין כתובת שמתחילה ב־https. הכניסה למערכות עצמן נעשית עם פרטי ההזדהות שלך באתר שלהן.</p></div>
   </div>
   <div class="panel"><h2>ניהול נתונים</h2><p class="muted" style="margin:0 0 12px">ניקוי לצורך התחלה מחדש. הפעולות אינן הפיכות. ייצאו קודם גיבוי מאוחד ממסך ייצוא הדוחות.</p>
     <div class="row">${confirmBtn('wipe:reports','מחיקת כל הדוחות','wipe',`data-v="reports"`)}${confirmBtn('wipe:students','מחיקת כל התלמידים, הכיתות והרשימות','wipe',`data-v="students"`)}${confirmBtn('wipe:all','איפוס מלא','wipe',`data-v="all"`)}</div></div>
@@ -1259,6 +1261,9 @@ const A = {
     const mu = document.getElementById('p-maya').value.trim();
     if (mu && !safeUrl(mu)) return toast('קישור מאיה צריך להתחיל ב־https://');
     st.mayaUrl = mu;
+    const tu = document.getElementById('p-tribu').value.trim();
+    if (tu && !safeUrl(tu)) return toast('קישור טריביו צריך להתחיל ב־https://');
+    st.tribuUrl = tu;
     S.settings = st; await P.saveSettings(); await ensureData(); toast('ההגדרות נשמרו'); dirty();
   },
   wipe: t => { S.ui.confirm = null; return wipe(t.dataset.v); },
@@ -1396,7 +1401,7 @@ function loadDemo(){
   db.doc('school/aliases').onSnapshot(snap => { if (S.demo) return; S.aliases = snap.exists ? clone(snap.data().map || {}) : {}; Object.values(S.rdata).forEach(applyAliases); done('aliases'); }, fail('aliases'));
   db.doc('school/settings').onSnapshot(snap => {
     if (S.demo) return;
-    if (snap.exists) { const d = clone(snap.data()); S.settings = {targets: {...clone(DEFAULT_SETTINGS.targets), ...(d.targets||{})}, th: {...DEFAULT_SETTINGS.th, ...(d.th||{})}, sy: d.sy, mayaUrl: d.mayaUrl || ''}; }
+    if (snap.exists) { const d = clone(snap.data()); S.settings = {targets: {...clone(DEFAULT_SETTINGS.targets), ...(d.targets||{})}, th: {...DEFAULT_SETTINGS.th, ...(d.th||{})}, sy: d.sy, mayaUrl: d.mayaUrl || '', tribuUrl: d.tribuUrl || ''}; }
     done('settings');
   }, fail('settings'));
 })();
