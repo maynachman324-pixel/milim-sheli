@@ -1,49 +1,50 @@
 <title>מעקב שעות התנדבות</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700&family=Rubik:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Heebo:wght@400;500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-/* Layout: right-hand navigation rail (RTL) beside a single working column; tables carry the data, chips carry state. */
+/* Layout: right-hand navigation rail (RTL) beside one working column. Green for actions and progress, gold for excellence. */
 :root{
-  --bg:#f4f6f5; --surface:#ffffff; --sunk:#eef2f0; --ink:#1b2422; --muted:#5d6a66; --line:#dfe5e2;
-  --accent:#0d6b5c; --accent-ink:#ffffff; --accent-soft:#e2f0ec;
-  --up:#1d7a3b; --up-soft:#e4f4e8; --down:#b3261e; --down-soft:#fbe7e5; --warn:#9a5600; --warn-soft:#fdf0dc;
-  --gold:#8a6400; --gold-soft:#fbf1d3;
-  --f-head:"Rubik","Assistant",system-ui,sans-serif; --f-body:"Assistant",system-ui,"Segoe UI",Arial,sans-serif;
+  --bg:#f5f7f3; --surface:#ffffff; --sunk:#edf1ec; --ink:#1d2a23; --muted:#5b6b61; --line:#dde4dc;
+  --accent:#2c6b4c; --accent-ink:#ffffff; --accent-soft:#e3efe7;
+  --gold:#946f12; --gold-soft:#f8eed2; --gold-line:#d9bc6a;
+  --up:#21733b; --up-soft:#e2f2e6; --down:#b02a22; --down-soft:#fae6e4; --warn:#985400; --warn-soft:#fcefdb;
+  --f-head:"Frank Ruhl Libre","Heebo",Georgia,serif; --f-body:"Heebo",system-ui,"Segoe UI",Arial,sans-serif;
   --r:10px;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#111614; --surface:#19201e; --sunk:#141a18; --ink:#e5ebe9; --muted:#9aa7a3; --line:#2a3431;
-  --accent:#4fbfa8; --accent-ink:#0b1a17; --accent-soft:#163029;
-  --up:#62c682; --up-soft:#16301f; --down:#ff8f86; --down-soft:#3a1c1a; --warn:#f0b45c; --warn-soft:#352612;
-  --gold:#e8c25a; --gold-soft:#332a10; color-scheme:dark}}
+  --bg:#111713; --surface:#18201b; --sunk:#141b16; --ink:#e4ebe6; --muted:#9aaa9f; --line:#29342d;
+  --accent:#62b98b; --accent-ink:#0c1a12; --accent-soft:#18301f;
+  --gold:#e3bf5c; --gold-soft:#322910; --gold-line:#7c6526;
+  --up:#66c784; --up-soft:#173020; --down:#ff8f86; --down-soft:#3a1c1a; --warn:#f0b45c; --warn-soft:#352612; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#111614; --surface:#19201e; --sunk:#141a18; --ink:#e5ebe9; --muted:#9aa7a3; --line:#2a3431;
-  --accent:#4fbfa8; --accent-ink:#0b1a17; --accent-soft:#163029;
-  --up:#62c682; --up-soft:#16301f; --down:#ff8f86; --down-soft:#3a1c1a; --warn:#f0b45c; --warn-soft:#352612;
-  --gold:#e8c25a; --gold-soft:#332a10; color-scheme:dark}
+  --bg:#111713; --surface:#18201b; --sunk:#141b16; --ink:#e4ebe6; --muted:#9aaa9f; --line:#29342d;
+  --accent:#62b98b; --accent-ink:#0c1a12; --accent-soft:#18301f;
+  --gold:#e3bf5c; --gold-soft:#322910; --gold-line:#7c6526;
+  --up:#66c784; --up-soft:#173020; --down:#ff8f86; --down-soft:#3a1c1a; --warn:#f0b45c; --warn-soft:#352612; color-scheme:dark}
 html,body{background:var(--bg);color:var(--ink)}
 body{font-family:var(--f-body);font-size:15px;line-height:1.5}
 *{box-sizing:border-box}
 h1,h2,h3{font-family:var(--f-head);text-wrap:balance;margin:0;line-height:1.25}
-h1{font-size:1.6rem;font-weight:700} h2{font-size:1.15rem;font-weight:600} h3{font-size:1rem;font-weight:600}
+h1{font-size:1.75rem;font-weight:700} h2{font-size:1.2rem;font-weight:700} h3{font-size:1.02rem;font-weight:700}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .num,td.n,th.n{font-variant-numeric:tabular-nums}
-.app{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
-.rail{background:var(--surface);border-inline-start:0;border-inline-end:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
-.brand{padding:0 10px 18px;display:flex;flex-direction:column;gap:2px}
-.brand b{font-family:var(--f-head);font-size:1.05rem}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.rail{background:var(--surface);border-inline-end:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{padding:0 10px 16px;display:flex;flex-direction:column;gap:2px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.brand b{font-family:var(--f-head);font-size:1.25rem;color:var(--accent)}
 .brand span{color:var(--muted);font-size:.82rem}
 .nav{display:flex;flex-direction:column;gap:2px}
 .nav a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500}
 .nav a:hover{background:var(--sunk)}
 .nav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.nav a.ext{color:var(--gold);font-weight:600;border:1px dashed var(--gold-line);margin-top:6px}
 .nav .sep{height:1px;background:var(--line);margin:8px 6px}
 .badge{font-size:.75rem;font-weight:700;padding:0 7px;border-radius:99px;background:var(--warn-soft);color:var(--warn)}
 main{padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-width:0}
-.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.wrap{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
 .head p{margin:4px 0 0;color:var(--muted)}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0}
@@ -53,80 +54,93 @@ main{padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px)
 .g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
 .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
-.kpi{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.kpi{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);color:var(--ink);font:inherit}
 .kpi .l{color:var(--muted);font-size:.85rem}
-.kpi .v{font-family:var(--f-head);font-size:1.7rem;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi .v{font-family:var(--f-head);font-size:1.8rem;font-weight:700;font-variant-numeric:tabular-nums}
 .kpi .s{font-size:.82rem;color:var(--muted)}
+button.kpi{text-align:start;cursor:pointer} button.kpi[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);padding:7px 14px;border-radius:8px;cursor:pointer;font-weight:600;text-decoration:none;color:var(--ink)}
 .btn:hover{background:var(--sunk)}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .btn.pri:hover{filter:brightness(1.07)}
+.btn.gold{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold)}
 .btn.danger{color:var(--down);border-color:color-mix(in srgb,var(--down) 40%,var(--line))}
 .btn.confirm{background:var(--down);color:#fff;border-color:var(--down)}
 .btn.sm{padding:4px 10px;font-size:.86rem}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
-.linkish{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;font-weight:600;text-align:start}
+.linkish{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;font-weight:600;text-align:start;text-decoration:none}
 .linkish:hover{text-decoration:underline}
-input[type=text],input[type=number],input[type=search],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
+input[type=text],input[type=number],input[type=search],input[type=url],input[type=email],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:0}
 input[type=number]{width:90px}
 textarea{width:100%;min-height:140px;resize:vertical}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:.86rem;color:var(--muted);font-weight:600}
 label.f>*{color:var(--ink);font-weight:400}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:3px 12px;cursor:pointer;font-size:.88rem;font-weight:600}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:3px 12px;cursor:pointer;font-size:.88rem;font-weight:600;color:var(--ink);text-decoration:none}
 .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;cursor:pointer;font-weight:600;color:var(--muted)}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
 .pill{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:1px 9px;font-size:.8rem;font-weight:700;white-space:nowrap}
 .p-up{background:var(--up-soft);color:var(--up)} .p-down{background:var(--down-soft);color:var(--down)}
-.p-same{background:var(--sunk);color:var(--muted)} .p-warn{background:var(--warn-soft);color:var(--warn)}
+.p-same{background:var(--sunk);color:var(--muted)} .p-warn{background:var(--warn-soft);color:var(--warn)} .p-first{background:var(--accent-soft);color:var(--accent)}
 .p-exc{background:var(--gold-soft);color:var(--gold)} .p-pot{background:var(--accent-soft);color:var(--accent)}
 .p-req{background:var(--up-soft);color:var(--up)} .p-below{background:var(--down-soft);color:var(--down)} .p-none{background:var(--sunk);color:var(--muted)}
 .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.tbl-wrap.tall{max-height:560px;overflow:auto}
 table{border-collapse:collapse;width:100%;font-size:.92rem}
 th,td{padding:8px 10px;text-align:start;border-bottom:1px solid var(--line);white-space:nowrap}
-th{background:var(--sunk);font-weight:700;color:var(--muted);font-size:.82rem;position:sticky;top:0}
+th{background:var(--sunk);font-weight:700;color:var(--muted);font-size:.82rem;position:sticky;top:0;z-index:1}
 th.sort{cursor:pointer} th.sort:hover{color:var(--ink)}
 tr:last-child td{border-bottom:0}
 tbody tr:hover td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
+tr.off td{opacity:.45;text-decoration:line-through}
 td.n,th.n{text-align:end}
+td.wrap{white-space:normal;min-width:160px}
 .muted{color:var(--muted)} .small{font-size:.85rem}
-.bar{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden;display:flex}
+.bar{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden;display:flex;min-width:80px}
 .bar i{display:block;height:100%}
 .empty{padding:28px;text-align:center;color:var(--muted)}
-.drop{border:2px dashed var(--line);border-radius:var(--r);padding:30px;text-align:center;background:var(--sunk);cursor:pointer}
+.drop{display:block;border:2px dashed var(--line);border-radius:var(--r);padding:30px;text-align:center;background:var(--sunk);cursor:pointer}
 .drop.over{border-color:var(--accent);background:var(--accent-soft)}
 .note{padding:10px 14px;border-radius:8px;background:var(--sunk);font-size:.9rem}
 .note.warn{background:var(--warn-soft);color:var(--warn)}
 .note.err{background:var(--down-soft);color:var(--down)}
 .note.ok{background:var(--up-soft);color:var(--up)}
 .demo{background:var(--gold-soft);color:var(--gold);padding:8px 14px;border-radius:8px;font-weight:600;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
-.gradecard{display:flex;flex-direction:column;gap:10px;text-align:start;cursor:pointer;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:16px}
+.gradecard{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:16px;text-decoration:none;color:inherit}
 .gradecard:hover{border-color:var(--accent)}
-.gradecard .big{font-family:var(--f-head);font-size:2rem;font-weight:700;color:var(--accent)}
+.gradecard .big{font-family:var(--f-head);font-size:2.2rem;font-weight:700;color:var(--accent);line-height:1}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.8rem;color:var(--muted)}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-inline-end:4px}
 .drawer-bg{position:fixed;inset:0;background:rgb(0 0 0 / .35);z-index:30}
-.drawer{position:fixed;top:0;bottom:0;left:0;width:min(560px,100%);background:var(--bg);z-index:31;overflow:auto;padding:20px max(16px,env(safe-area-inset-left,0px)) 40px 20px;padding-top:calc(20px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:14px;border-inline-start:1px solid var(--line)}
-.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(620px,100%);background:var(--bg);z-index:31;overflow:auto;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px;border-inline-start:1px solid var(--line)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.kv .kpi .v{font-size:1.4rem}
 .toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;z-index:50;font-weight:600;max-width:90vw}
 .map-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .map-grid .mc{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
 .map-grid .mc.on{border-color:var(--accent)}
 .map-grid .mc b{font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 .list-box{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px}
-.list-box div{padding:5px 10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
-.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px}
+.list-box>div{padding:6px 10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 14px}
 .checks label{display:flex;gap:8px;align-items:center;cursor:pointer}
-.locked{max-width:520px;margin:12vh auto;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
-@media (max-width:820px){
+.checks h3{grid-column:1/-1;margin-top:6px;font-size:.92rem;color:var(--muted)}
+.heat{display:inline-block;min-width:54px;padding:2px 6px;border-radius:6px;text-align:center}
+.dupgrp{border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+.locked{max-width:540px;margin:12vh auto;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;padding-inline:16px}
+@media (max-width:860px){
   .app{grid-template-columns:minmax(0,1fr)}
   .rail{position:sticky;top:env(safe-area-inset-top,0px);height:auto;z-index:20;border-inline-end:0;border-bottom:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}
   body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--surface)}
   .brand{display:none}
   .nav{flex-direction:row;overflow-x:auto;gap:4px}
   .nav a{white-space:nowrap;padding:6px 10px}
+  .nav a.ext{margin-top:0}
   .nav .sep{display:none}
-  h1{font-size:1.35rem}
+  h1{font-size:1.45rem}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -139,18 +153,42 @@ document.documentElement.dir = 'rtl'; document.documentElement.lang = 'he';
 const GR = {10:'י׳',11:'י״א',12:'י״ב'};
 const TRACKS = {mabar:'מב״ר', regular:'רגילה', special:'חינוך מיוחד'};
 const STATUS = {exc:'מצטיין/ת', pot:'פוטנציאל להצטיינות', req:'עומד/ת בחובה', below:'מתחת לחובה', none:'אין נתונים'};
+const CHANGE = {up:'עלייה', down:'ירידה', same:'ללא שינוי', first:'דיווח ראשון'};
 const FIXED_YEARS = [2024,2025,2026];
+const MONTHS = ['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'];
 const DEFAULT_SETTINGS = {
-  targets:{10:{req:20,pot:40,exc:60},11:{req:40,pot:75,exc:100},12:{req:60,pot:110,exc:140}},
-  th:{jump:25,gap:15,streak:3}
+  targets:{10:{req:60,exc:60,pot:50},11:{req:30,exc:30,pot:20},12:{req:0,exc:60,pot:50}},
+  th:{jump:20,drop:1,gap:10,streak:3}, mayaUrl:''
 };
+const clone = o => JSON.parse(JSON.stringify(o ?? null));
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const round = n => Math.round((+n || 0) * 10) / 10;
-const fmt = n => n == null ? '—' : round(n).toLocaleString('he-IL');
-const fmtDate = ms => new Date(ms).toLocaleDateString('he-IL', {day:'2-digit', month:'2-digit', year:'numeric'});
-const fmtDT = ms => new Date(ms).toLocaleString('he-IL', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
+const fmt = n => n == null || n === '' ? '—' : round(n).toLocaleString('he-IL');
+const pad = n => String(n).padStart(2, '0');
+const fmtDate = ms => { if (!ms) return '—'; const d = new Date(ms); return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`; };
+const fmtDT = ms => { const d = new Date(ms); return `${fmtDate(ms)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const normName = s => String(s ?? '').replace(/["'״׳`]/g, '').replace(/[\s\-_.]+/g, ' ').trim();
+const normName = s => String(s ?? '').replace(/["'״׳`]/g, '').replace(/[\s\-_.,]+/g, ' ').trim();
+const tokens = s => normName(s).split(' ').filter(Boolean);
+function lev(a, b){
+  if (Math.abs(a.length - b.length) > 1) return 9;
+  const d = Array.from({length: a.length + 1}, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function similarity(a, b){
+  const ta = tokens(a), tb = tokens(b); if (!ta.length || !tb.length) return null;
+  const na = ta.join(' '), nb = tb.join(' ');
+  if (na === nb) return 'same';
+  if ([...ta].sort().join(' ') === [...tb].sort().join(' ')) return 'order';
+  const [small, big] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
+  if (small.length >= 2 && small.every(t => big.includes(t))) return 'partial';
+  if (na.length > 4 && lev(na, nb) <= 1) return 'typo';
+  return null;
+}
+const SIM_LABEL = {same:'שם זהה', order:'סדר שם שונה', partial:'שם חלקי/שם נוסף', typo:'הבדל באות אחת'};
 function hebNum(n){
   let s = ''; const H = [[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק']];
   while (n >= 100) for (const [v,c] of H) if (n >= v) { s += c; n -= v; break; }
@@ -161,14 +199,16 @@ function hebNum(n){
 const syLabel = y => hebNum((y + 3761) % 1000);
 const syFull = y => `${syLabel(y)} (${y}–${String(y+1).slice(2)})`;
 function currentSY(){ const d = new Date(); return d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; }
+const SY = () => S.settings.sy || currentSY();
 function parseClass(raw){
   const s = String(raw ?? '').replace(/["'״׳`]/g, '').trim(); if (!s) return null;
-  let m = s.match(/^(יב|יא|י)(?![א-ת])\s*[-\/ .]?\s*(\d*)/) , grade = null, rest = '';
+  let m = s.match(/^(יב|יא|י)(?![א-ת])\s*[-\/ .]?\s*(\d*)/), grade = null, rest = '';
   if (m) { grade = m[1] === 'יב' ? 12 : m[1] === 'יא' ? 11 : 10; rest = m[2]; }
   else if ((m = s.match(/^(1[0-2])(?!\d)\s*[-\/ .]?\s*(\d*)/))) { grade = +m[1]; rest = m[2]; }
   if (!grade) return null;
-  return {grade, num: rest || '', label: GR[grade] + (rest ? ' ' + rest : '')};
+  return {grade, num: rest || '', label: GR[grade] + (rest ? ' ' + rest : ''), key: `k${grade}-${rest || 0}`};
 }
+const classKey = label => (parseClass(label) || {}).key || ('x-' + Array.from(String(label)).map(c => c.charCodeAt(0).toString(36)).join('').slice(0, 60));
 function parseTrack(raw){
   const s = String(raw ?? '').replace(/["'״׳`\s]/g, '');
   if (!s) return null;
@@ -176,44 +216,44 @@ function parseTrack(raw){
   if (/אתגר|מיוחד|חנמ/.test(s)) return 'special';
   return 'regular';
 }
+const splitPlaces = v => String(v ?? '').split(/[,;\n\/|]+/).map(x => x.trim()).filter(Boolean);
 const toNum = v => { if (typeof v === 'number') return v; const n = parseFloat(String(v ?? '').replace(/[,\s]/g, '')); return isNaN(n) ? 0 : n; };
-const statusOf = (grade, a) => {
-  if (a == null) return 'none';
-  const t = (S.settings.targets || DEFAULT_SETTINGS.targets)[grade] || DEFAULT_SETTINGS.targets[10];
-  return a >= t.exc ? 'exc' : a >= t.pot ? 'pot' : a >= t.req ? 'req' : 'below';
-};
+const safeUrl = u => /^https:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
 const statusPill = st => `<span class="pill p-${st}">${STATUS[st]}</span>`;
-function deltaPill(d){
-  if (d == null) return '<span class="pill p-same">חדש</span>';
-  if (d > 0) return `<span class="pill p-up">▲ ${fmt(d)}</span>`;
-  if (d < 0) return `<span class="pill p-down">▼ ${fmt(Math.abs(d))}</span>`;
+function deltaPill(c){
+  if (!c || !c.e) return '';
+  if (c.change === 'first') return '<span class="pill p-first">דיווח ראשון</span>';
+  if (c.delta > 0) return `<span class="pill p-up">▲ ${fmt(c.delta)}</span>`;
+  if (c.delta < 0) return `<span class="pill p-down">▼ ${fmt(Math.abs(c.delta))}</span>`;
   return '<span class="pill p-same">ללא שינוי</span>';
 }
 const use = n => (window.claude && window.claude.use) ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 
 /* ================= state ================= */
 const S = {
-  phase:'loading', demo:false, db:null, dl:null, admin:null,
-  roster:{}, reports:[], rdata:{}, places:{}, lists:{}, settings:JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
-  chunkJson:{}, C:{}, L:null, Pv:null,
-  ui:{ grade:10, cls:'', track:'', q:'', sort:'name', dir:1, sel:{}, student:null, confirm:null,
-       trkFilter:'all', trkGrade:'', anom:'jump', excGrade:10, excFilter:'', imp:null, impMsg:null,
-       cmp:{text:'', names:null, group:'all', fileName:''}, exp:{group:'all', picked:null, cols:null, q:''},
-       place:null, placeEdit:null, toast:null }
+  phase:'loading', demo:false, db:null, dl:null,
+  roster:{}, reports:[], rdata:{}, places:{}, lists:{}, classes:{}, aliases:{}, settings:clone(DEFAULT_SETTINGS),
+  chunkJson:{}, C:{}, L:null, allLoaded:false,
+  ui:{ cls:'', track:'', q:'', sort:'name', dir:1, sel:{}, student:null, confirm:null, classEdit:null,
+       trkTab:'change', trkFilter:'all', trkGrade:'', anom:'jump', excGrade:'', excTrack:'', excAll:false,
+       imp:null, impMsg:null, impSummary:null,
+       cmpTab:'reports', cmpA:'', cmpB:'', cmp:{text:'', names:null, group:'all', fileName:''},
+       exp:{mode:'current', group:'all', picked:null, cols:null, q:''},
+       place:null, placeEdit:null, toast:null, busy:null }
 };
 const route = () => (location.hash || '#home').slice(1);
 
 /* ================= persistence ================= */
 const ROOT = 'school/main';
+const live = () => !S.demo && S.db;
 const P = {
   async saveRoster(){
-    if (S.demo || !S.db) return;
+    if (!live()) return;
     const chunks = {};
     for (const s of Object.values(S.roster)) (chunks[s.ck] ||= {})[s.id] = s;
     const keys = new Set([...Object.keys(chunks), ...Object.keys(S.chunkJson)]);
     for (const k of keys) {
-      const body = {students: chunks[k] || {}};
-      const js = JSON.stringify(body);
+      const body = {students: chunks[k] || {}}, js = JSON.stringify(body);
       if (S.chunkJson[k] === js) continue;
       await S.db.doc(`${ROOT}/roster/${k}`).set(body);
       S.chunkJson[k] = js;
@@ -221,8 +261,8 @@ const P = {
   },
   async saveReport(meta, entries){
     S.rdata[meta.id] = entries;
-    if (S.demo || !S.db) { S.reports.push(meta); S.reports.sort((a,b)=>a.uploadedAt-b.uploadedAt); return; }
-    const ids = Object.keys(entries), size = 300;
+    if (!live()) { S.reports.push(meta); S.reports.sort((a,b)=>a.uploadedAt-b.uploadedAt); return; }
+    const ids = Object.keys(entries), size = 250;
     meta.chunks = Math.max(1, Math.ceil(ids.length / size));
     for (let i = 0; i < meta.chunks; i++) {
       const part = {}; ids.slice(i*size, (i+1)*size).forEach(k => part[k] = entries[k]);
@@ -232,70 +272,65 @@ const P = {
   },
   async deleteReport(meta){
     delete S.rdata[meta.id];
-    if (S.demo || !S.db) { S.reports = S.reports.filter(r => r.id !== meta.id); return; }
+    S.reports = S.reports.filter(r => r.id !== meta.id);
+    if (!live()) return;
     await S.db.doc(`${ROOT}/reports/${meta.id}`).delete();
     for (let i = 0; i < (meta.chunks || 1); i++) await S.db.doc(`${ROOT}/rdata/${meta.id}_${i}`).delete();
   },
-  async savePlace(p){ S.places[p.id] = p; if (!S.demo && S.db) await S.db.doc(`${ROOT}/places/${p.id}`).set(p); },
-  async deletePlace(id){ delete S.places[id]; if (!S.demo && S.db) await S.db.doc(`${ROOT}/places/${id}`).delete(); },
-  async saveList(l){ S.lists[l.id] = l; if (!S.demo && S.db) await S.db.doc(`${ROOT}/lists/${l.id}`).set(l); },
-  async deleteList(id){ delete S.lists[id]; if (!S.demo && S.db) await S.db.doc(`${ROOT}/lists/${id}`).delete(); },
-  async saveSettings(){ if (!S.demo && S.db) await S.db.doc('school/settings').set(S.settings); }
+  async put(coll, id, obj, store){ store[id] = obj; if (live()) await S.db.doc(`${ROOT}/${coll}/${id}`).set(obj); },
+  async del(coll, id, store){ delete store[id]; if (live()) await S.db.doc(`${ROOT}/${coll}/${id}`).delete(); },
+  savePlace: p => P.put('places', p.id, p, S.places), deletePlace: id => P.del('places', id, S.places),
+  saveList: l => P.put('lists', l.id, l, S.lists), deleteList: id => P.del('lists', id, S.lists),
+  saveClass: c => P.put('classes', c.key, c, S.classes),
+  async saveAliases(){ if (live()) await S.db.doc('school/aliases').set({map: S.aliases}); },
+  async saveSettings(){ if (live()) await S.db.doc('school/settings').set(S.settings); }
 };
 function nextChunk(){
   const counts = {};
   for (const s of Object.values(S.roster)) counts[s.ck] = (counts[s.ck] || 0) + 1;
-  for (let i = 0; ; i++) if ((counts['c' + i] || 0) < 350) return 'c' + i;
+  for (let i = 0; ; i++) if ((counts['c' + i] || 0) < 300) return 'c' + i;
 }
-
-async function ensureData(){
-  const need = new Set(S.reports.slice(-12).map(r => r.id));
+const resolveId = id => { let k = id, n = 0; while (S.aliases[k] && n++ < 20) k = S.aliases[k]; return k; };
+function applyAliases(entries){
+  for (const old of Object.keys(entries)) {
+    const to = resolveId(old); if (to === old) continue;
+    const a = entries[old], b = entries[to];
+    if (!b || (a.a || 0) > (b.a || 0)) entries[to] = a;
+    delete entries[old];
+  }
+  return entries;
+}
+async function loadReport(id){
+  if (S.rdata[id] || !live()) return;
+  const meta = S.reports.find(r => r.id === id); if (!meta) return;
+  const entries = {};
+  const snaps = await Promise.all(Array.from({length: meta.chunks || 1}, (_, i) => S.db.doc(`${ROOT}/rdata/${id}_${i}`).get()));
+  snaps.forEach(sn => { if (sn.exists) Object.assign(entries, clone(sn.data().entries || {})); });
+  S.rdata[id] = applyAliases(entries);
+}
+async function ensureData(all){
+  const sy = SY(), need = new Set(S.reports.slice(-12).map(r => r.id));
   const perYear = {};
-  for (const r of S.reports) perYear[r.schoolYear] = r.id;
+  for (const r of S.reports) { perYear[r.schoolYear] = r.id; if (r.schoolYear === sy) need.add(r.id); }
   Object.values(perYear).forEach(id => need.add(id));
+  if (all) S.reports.forEach(r => need.add(r.id));
   const missing = [...need].filter(id => !S.rdata[id]);
-  if (!missing.length || S.demo || !S.db) return;
-  await Promise.all(missing.map(async id => {
-    const meta = S.reports.find(r => r.id === id); const entries = {};
-    const snaps = await Promise.all(Array.from({length: meta.chunks || 1}, (_, i) => S.db.doc(`${ROOT}/rdata/${id}_${i}`).get()));
-    snaps.forEach(sn => { if (sn.exists) Object.assign(entries, JSON.parse(JSON.stringify(sn.data().entries || {}))); });
-    S.rdata[id] = entries;
-  }));
+  if (!missing.length) { if (all) S.allLoaded = true; return; }
+  for (let i = 0; i < missing.length; i += 6) await Promise.all(missing.slice(i, i + 6).map(loadReport));
+  if (all) S.allLoaded = true;
   dirty();
 }
 
 /* ================= derived data ================= */
 let needsCalc = true;
-function recalc(){
-  const reps = S.reports;
-  let li = reps.length - 1; while (li >= 0 && !S.rdata[reps[li].id]) li--;
-  const L = li >= 0 ? reps[li] : null, Pv = li > 0 && S.rdata[reps[li-1].id] ? reps[li-1] : null;
-  const C = {};
-  for (const s of Object.values(S.roster)) {
-    let ei = li; while (ei >= 0 && !(S.rdata[reps[ei].id] && S.rdata[reps[ei].id][s.id])) ei--;
-    const e = ei >= 0 ? S.rdata[reps[ei].id][s.id] : null, p = ei > 0 ? (S.rdata[reps[ei-1].id]?.[s.id] || null) : null;
-    let streak = 0;
-    if (e) for (let i = ei; i > 0; i--) {
-      const x = S.rdata[reps[i].id]?.[s.id], y = S.rdata[reps[i-1].id]?.[s.id];
-      if (x && y && x.a === y.a) streak++; else break;
-    }
-    const a = e ? e.a : null, r = e && e.r != null ? e.r : null;
-    C[s.id] = { e, p, a, r, gap: (a != null && r != null) ? round(r - a) : null,
-      delta: (e && p) ? round(e.a - p.a) : null, deltaR: (e && p && e.r != null && p.r != null) ? round(e.r - p.r) : null,
-      streak, status: statusOf(s.grade, a) };
-  }
-  S.C = C; S.L = L; S.Pv = Pv; needsCalc = false;
+const tgt = g => (S.settings.targets && S.settings.targets[g]) || DEFAULT_SETTINGS.targets[g] || DEFAULT_SETTINGS.targets[10];
+const classOf = s => S.classes[classKey(s.cls)] || null;
+function effReq(s){
+  if (s.target != null && s.target !== '') return +s.target;
+  const c = classOf(s); if (c && c.target != null && c.target !== '') return +c.target;
+  return tgt(s.grade).req;
 }
-function anomalies(){
-  const th = S.settings.th || DEFAULT_SETTINGS.th, out = {jump:[], drop:[], gap:[]};
-  for (const s of Object.values(S.roster)) {
-    const c = S.C[s.id]; if (!c || !c.e) continue;
-    if (c.delta != null && c.delta >= th.jump) out.jump.push(s);
-    if ((c.delta != null && c.delta < 0) || (c.deltaR != null && c.deltaR < 0)) out.drop.push(s);
-    if (c.gap != null && c.gap >= th.gap) out.gap.push(s);
-  }
-  return out;
-}
+const gradeInYear = (s, startY) => s.grade - (SY() - startY);
 function latestEntryForYear(sid, Y){
   for (let i = S.reports.length - 1; i >= 0; i--) {
     const r = S.reports[i]; if (r.schoolYear !== Y) continue;
@@ -303,25 +338,73 @@ function latestEntryForYear(sid, Y){
   }
   return null;
 }
-function gradeInYear(s, Y){ return s.grade - ((S.settings.sy || currentSY()) - Y); }
-function syHours(s, Y){
-  const g = gradeInYear(s, Y); if (g < 10 || g > 12) return null;
-  const e = S.C[s.id]?.e;
-  if (e && e.g && e.g[g] != null) return e.g[g];
-  const ly = latestEntryForYear(s.id, Y); if (!ly) return null;
-  const lp = latestEntryForYear(s.id, Y - 1);
+/* hours a student earned in the school year that starts in September of startY.
+   Order of sources: report year column (the year the school year ends), per-grade column, then the difference between year-end reports. */
+function hoursForSY(s, startY){
+  const g = gradeInYear(s, startY); if (g < 10 || g > 12) return null;
+  const e = S.C[s.id]?.e, endY = startY + 1;
+  if (e) {
+    if (e.ya && e.ya[endY] != null) return e.ya[endY];
+    if (e.g && e.g[g] != null) return e.g[g];
+    if (e.yr && e.yr[endY] != null) return e.yr[endY];
+  }
+  const ly = latestEntryForYear(s.id, startY); if (!ly) return null;
+  const lp = latestEntryForYear(s.id, startY - 1);
   return round(ly.a - (lp ? lp.a : 0));
 }
-function yearHours(s, y){
-  const e = S.C[s.id]?.e; if (!e) return null;
-  if (e.ya && e.ya[y] != null) return e.ya[y];
-  if (e.yr && e.yr[y] != null) return e.yr[y];
-  return null;
+const gradeHours = (s, g) => hoursForSY(s, SY() - (s.grade - g));
+/* calendar year Y = the school year that ends in Y (תשפ״ה ends in 2025) */
+const yearHours = (s, Y) => hoursForSY(s, Y - 1);
+const yearGrade = (s, Y) => { const g = gradeInYear(s, Y - 1); return g >= 10 && g <= 12 ? g : null; };
+function missFor(s, g, h){
+  if (g == null) return {req:null, exc:null};
+  const t = tgt(g), req = g === s.grade ? effReq(s) : t.req;
+  return {req: Math.max(0, round(req - (h || 0))), exc: Math.max(0, round(t.exc - (h || 0)))};
 }
-function gradeHours(s, g){
-  const e = S.C[s.id]?.e; if (!e) return null;
-  if (e.g && e.g[g] != null) return e.g[g];
-  return syHours(s, (S.settings.sy || currentSY()) - (s.grade - g));
+function statusOf(s, h){
+  if (h == null) return 'none';
+  const t = tgt(s.grade), req = effReq(s);
+  if (t.exc > 0 && h >= t.exc && h >= req) return 'exc';
+  if (h >= t.pot && t.pot > 0 && h < t.exc) return 'pot';
+  if (h >= req) return 'req';
+  return 'below';
+}
+function recalc(){
+  const reps = S.reports;
+  let li = reps.length - 1; while (li >= 0 && !S.rdata[reps[li].id]) li--;
+  S.L = li >= 0 ? reps[li] : null;
+  const C = {}; S.C = C;
+  for (const s of Object.values(S.roster)) {
+    let ei = li; while (ei >= 0 && !(S.rdata[reps[ei].id] && S.rdata[reps[ei].id][s.id])) ei--;
+    const e = ei >= 0 ? S.rdata[reps[ei].id][s.id] : null;
+    let pi = ei - 1; while (pi >= 0 && !S.rdata[reps[pi].id]) pi--;
+    const p = pi >= 0 ? (S.rdata[reps[pi].id][s.id] || null) : null;
+    let streak = 0;
+    if (e) { let i = ei; while (i > 0) { let j = i - 1; while (j >= 0 && !S.rdata[reps[j].id]) j--; if (j < 0) break; const x = S.rdata[reps[i].id][s.id], y = S.rdata[reps[j].id][s.id]; if (x && y && x.a === y.a) { streak++; i = j; } else break; } }
+    const a = e ? e.a : null, r = e && e.r != null ? e.r : null;
+    const delta = (e && p) ? round(e.a - p.a) : null;
+    C[s.id] = { e, p, a, r, w: e?.w ?? null, x: e?.x ?? null, lastAt: ei >= 0 ? reps[ei].uploadedAt : null,
+      gap: (a != null && r != null) ? round(r - a) : null, delta,
+      deltaR: (e && p && e.r != null && p.r != null) ? round(e.r - p.r) : null,
+      change: !e ? null : !p ? 'first' : delta > 0 ? 'up' : delta < 0 ? 'down' : 'same', streak };
+  }
+  for (const s of Object.values(S.roster)) {
+    const c = C[s.id]; c.hy = c.e ? (gradeHours(s, s.grade) ?? c.a) : null;
+    c.req = effReq(s); const m = missFor(s, s.grade, c.hy); c.missReq = c.e ? m.req : null; c.missExc = c.e ? m.exc : null;
+    c.status = statusOf(s, c.hy);
+  }
+  needsCalc = false;
+}
+function anomalies(){
+  const th = {...DEFAULT_SETTINGS.th, ...(S.settings.th || {})}, out = {jump:[], drop:[], gap:[], streak:[]};
+  for (const s of Object.values(S.roster)) {
+    const c = S.C[s.id]; if (!c || !c.e) continue;
+    if (c.delta != null && c.delta >= th.jump) out.jump.push(s);
+    if (c.delta != null && -c.delta >= th.drop) out.drop.push(s);
+    if (c.gap != null && c.gap >= th.gap) out.gap.push(s);
+    if (c.streak >= th.streak) out.streak.push(s);
+  }
+  return out;
 }
 const students = () => Object.values(S.roster).sort((a,b) => a.name.localeCompare(b.name, 'he'));
 const classesOf = g => [...new Set(Object.values(S.roster).filter(s => s.grade === g).map(s => s.cls))].sort((a,b)=>a.localeCompare(b,'he',{numeric:true}));
@@ -335,15 +418,15 @@ function groupOptions(){
 }
 function groupMembers(key){
   const all = students(), [t, v] = key.split(/:(.*)/);
-  if (t === 'all') return all;
   if (t === 'grade') return all.filter(s => s.grade === +v);
   if (t === 'cls') return all.filter(s => s.cls === v);
   if (t === 'track') return all.filter(s => s.track === v);
   if (t === 'status') return all.filter(s => S.C[s.id]?.status === v);
-  if (t === 'list') { const ids = new Set(S.lists[v]?.ids || []); return all.filter(s => ids.has(s.id)); }
+  if (t === 'list') { const ids = new Set((S.lists[v]?.ids || []).map(resolveId)); return all.filter(s => ids.has(s.id)); }
   return all;
 }
 const groupSelect = (id, val) => `<select id="${id}" data-ch="${id}">${groupOptions().map(([k,l]) => `<option value="${esc(k)}"${k===val?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+const reportSelect = (id, val) => `<select id="${id}" data-ch="${id}">${S.reports.slice().reverse().map(r => `<option value="${r.id}"${r.id===val?' selected':''}>${fmtDate(r.uploadedAt)} · ${esc(r.fileName)}</option>`).join('')}</select>`;
 
 /* ================= render core ================= */
 let raf = 0;
@@ -352,13 +435,15 @@ function render(){ cancelAnimationFrame(raf); raf = requestAnimationFrame(doRend
 function doRender(){
   const root = document.getElementById('root');
   const ae = document.activeElement, fid = ae && ae.id, sel = ae && 'selectionStart' in ae ? [ae.selectionStart, ae.selectionEnd] : null;
+  const dr = document.querySelector('.drawer'), drScroll = dr ? dr.scrollTop : 0;
   if (needsCalc) recalc();
   root.innerHTML = shell();
-  if (fid) { const el = document.getElementById(fid); if (el) { el.focus(); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
+  const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
+  if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
 const NAV = [
-  ['home','דף בית'],['grades','שכבות'],['places','מקומות התנדבות'],['tracking','מעקב'],['anomalies','חריגות'],
-  ['sep'],['import','ייבוא דוח'],['compare','השוואת רשימות'],['excellence','פוטנציאל להצטיינות'],['export','ייצוא דוחות'],['sep'],['prefs','הגדרות']
+  ['home','סקירה'],['grades','שכבות'],['excellence','פוטנציאל'],['places','מקומות'],['tracking','מעקב חודשי'],['anomalies','חריגים'],
+  ['sep'],['export','ייצוא דוחות'],['import','העלאת דוח'],['compare','השוואת רשימות'],['sep'],['prefs','הגדרות']
 ];
 function shell(){
   if (S.phase === 'loading') return `<div class="locked"><h2>טוען נתונים…</h2><p class="muted">${S.slow ? 'הנתונים עדיין לא זמינים. בדקו את החיבור לאינטרנט.' : ''}</p></div>`;
@@ -368,120 +453,153 @@ function shell(){
     <p class="muted">כדי לשמור נתונים יש לפתוח את המערכת מחשבון מחובר ב־claude.ai. אפשר לעיין במערכת עם נתוני הדגמה שאינם נשמרים.</p>
     <button class="btn pri" data-act="demo">הצגת הדגמה</button></div>`;
   const r = route().split('/')[0];
-  const an = anomalies(), anCount = an.jump.length + an.drop.length + an.gap.length;
+  const an = anomalies(), anCount = an.jump.length + an.drop.length + an.gap.length + an.streak.length;
+  const maya = safeUrl(S.settings.mayaUrl);
   const nav = NAV.map(([k,l]) => k === 'sep' ? '<div class="sep"></div>' :
-    `<a href="#${k}"${(r===k || (k==='grades' && r==='grade')) ? ' aria-current="page"' : ''}>${l}${k==='anomalies' && anCount ? `<span class="badge">${anCount}</span>` : ''}</a>`).join('');
+    `<a href="#${k}"${(r===k || (k==='grades' && r==='grade')) ? ' aria-current="page"' : ''}>${l}${k==='anomalies' && anCount ? `<span class="badge">${anCount}</span>` : ''}</a>`).join('')
+    + (maya ? `<a class="ext" href="${esc(maya)}" target="_blank" rel="noopener noreferrer">מערכת מאיה ↗</a>` : `<a class="ext" href="#prefs">קישור למערכת מאיה</a>`);
   const views = {home:vHome, grades:vGrades, grade:vGrade, places:vPlaces, tracking:vTracking, anomalies:vAnomalies,
     import:vImport, compare:vCompare, excellence:vExcellence, export:vExport, prefs:vPrefs};
   const body = (views[r] || vHome)();
-  return `<div class="app"><aside class="rail"><div class="brand"><b>שעות התנדבות</b><span>מעקב ומלגה · שנת ${syLabel(S.settings.sy || currentSY())}</span></div><nav class="nav">${nav}</nav></aside>
-    <main><div class="wrap">${S.demo ? `<div class="demo"><span>מצב הדגמה: הנתונים כאן לדוגמה בלבד ואינם נשמרים.</span>${S.db ? '<button class="btn sm" data-act="exit-demo">יציאה מההדגמה</button>' : ''}</div>` : ''}${body}</div></main></div>
+  return `<div class="app"><aside class="rail"><div class="brand"><b>שעות התנדבות</b><span>מעקב ומלגה · שנת ${syLabel(SY())}</span></div><nav class="nav" aria-label="ניווט">${nav}</nav></aside>
+    <main><div class="wrap">${S.demo ? `<div class="demo"><span>מצב הדגמה: הנתונים כאן לדוגמה בלבד ואינם נשמרים.</span>${S.db ? '<button class="btn sm" data-act="exit-demo">יציאה מההדגמה</button>' : ''}</div>` : ''}${S.ui.busy ? `<div class="note">${esc(S.ui.busy)}</div>` : ''}${body}</div></main></div>
     ${S.ui.student ? drawer() : ''}${S.ui.toast ? `<div class="toast" role="status">${esc(S.ui.toast)}</div>` : ''}`;
 }
-function toast(msg){ S.ui.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { S.ui.toast = null; render(); }, 3200); }
+function toast(msg){ S.ui.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { S.ui.toast = null; render(); }, 3400); }
 const confirmBtn = (key, label, act, extra='') => S.ui.confirm === key
   ? `<button class="btn sm confirm" data-act="${act}" ${extra}>לחצו שוב לאישור</button>`
   : `<button class="btn sm danger" data-act="arm" data-key="${esc(key)}">${label}</button>`;
 const nameBtn = s => `<button class="linkish" data-act="open-student" data-id="${s.id}">${esc(s.name)}</button>`;
-const noReports = () => `<div class="panel empty"><p>עדיין לא יובא אף דוח.</p><a class="btn pri" href="#import">ייבוא דוח ראשון</a></div>`;
+const noReports = () => `<div class="panel empty"><p>עדיין לא הועלה אף דוח.</p><a class="btn pri" href="#import">העלאת דוח ראשון</a></div>`;
+const barColor = st => `var(--${st==='exc'?'gold':st==='pot'?'accent':st==='req'?'up':'down'})`;
+const placesText = s => (s.places || []).join(', ');
 
 /* ================= views ================= */
 function vHome(){
   const all = students(), L = S.L;
   if (!all.length) return `<div class="head"><div><h1>מעקב שעות התנדבות ומלגה</h1><p>תלמידי שכבות י׳–י״ב · מסלולי מב״ר, רגילה וחינוך מיוחד</p></div></div>
     <div class="panel" style="display:flex;flex-direction:column;gap:14px;align-items:flex-start">
-      <h2>מתחילים בייבוא דוח</h2>
-      <p class="muted" style="margin:0;max-width:60ch">העלו את קובץ ה־Excel השבועי. המערכת מזהה את העמודות לבד, מציגה תצוגה מקדימה, ויוצרת את רשימת התלמידים מתוך הדוח. מכאן ואילך כל דוח חדש יושווה לקודם.</p>
-      <div class="row"><a class="btn pri" href="#import">ייבוא דוח ראשון</a><button class="btn" data-act="demo">הצגת הדגמה</button></div></div>`;
-  const an = anomalies(); let tA = 0, tR = 0, cnt = {exc:0,pot:0,req:0,below:0,none:0}, up=0, down=0, same=0;
-  all.forEach(s => { const c = S.C[s.id]; tA += c.a || 0; tR += c.r || 0; cnt[c.status]++; if (c.delta != null) c.delta > 0 ? up++ : c.delta < 0 ? down++ : same++; });
+      <h2>מתחילים בהעלאת דוח</h2>
+      <p class="muted" style="margin:0;max-width:62ch">העלו את קובץ ה־Excel שמגיע ממערכת מאיה. המערכת מזהה את העמודות לבד, מציגה תצוגה מקדימה, ויוצרת את רשימת התלמידים מתוך הדוח. מכאן ואילך כל דוח חדש יושווה לקודם.</p>
+      <div class="row"><a class="btn pri" href="#import">העלאת דוח ראשון</a><button class="btn" data-act="demo">הצגת הדגמה</button></div></div>`;
+  const an = anomalies(); let tA = 0, tR = 0, tW = 0, sumD = 0; const cnt = {exc:0,pot:0,req:0,below:0,none:0}, ch = {up:0,down:0,same:0,first:0};
+  all.forEach(s => { const c = S.C[s.id]; tA += c.a || 0; tR += c.r || 0; tW += c.w || 0; cnt[c.status]++; if (c.change) ch[c.change]++; sumD += c.delta || 0; });
   const gradeRows = [10,11,12].map(g => {
     const m = all.filter(s => s.grade === g), n = m.length || 1, k = {exc:0,pot:0,req:0,below:0,none:0};
     m.forEach(s => k[S.C[s.id].status]++);
-    const seg = ['exc','pot','req','below'].map(st => `<i style="width:${k[st]/n*100}%;background:var(--${st==='exc'?'gold':st==='pot'?'accent':st==='req'?'up':'down'})"></i>`).join('');
-    return `<div style="display:grid;grid-template-columns:52px 1fr 70px;gap:10px;align-items:center"><a href="#grade/${g}" class="linkish">${GR[g]}</a><div class="bar">${seg}</div><span class="small muted num">${m.length} תלמידים</span></div>`;
+    const seg = ['exc','pot','req','below'].map(st => `<i style="width:${k[st]/n*100}%;background:${barColor(st)}"></i>`).join('');
+    return `<div style="display:grid;grid-template-columns:52px 1fr 80px;gap:10px;align-items:center"><a href="#grade/${g}" class="linkish">${GR[g]}</a><div class="bar">${seg}</div><span class="small muted num">${m.length} תלמידים</span></div>`;
   }).join('');
-  return `<div class="head"><div><h1>דף בית</h1><p>${L ? `דוח אחרון: ${fmtDate(L.uploadedAt)} · ${esc(L.fileName)} · שנת ${syLabel(L.schoolYear)}` : 'אין דוחות'}</p></div><a class="btn pri" href="#import">ייבוא דוח שבועי</a></div>
+  return `<div class="head"><div><h1>סקירה</h1><p>${L ? `דוח אחרון: ${fmtDate(L.uploadedAt)} · ${esc(L.fileName)} · שנת ${syLabel(L.schoolYear)}` : 'אין דוחות'}</p></div><a class="btn pri" href="#import">העלאת דוח</a></div>
   <div class="grid g4">
     <div class="kpi"><span class="l">תלמידים</span><span class="v">${all.length.toLocaleString('he-IL')}</span><span class="s">${[10,11,12].map(g => `${GR[g]} ${all.filter(s=>s.grade===g).length}`).join(' · ')}</span></div>
-    <div class="kpi"><span class="l">שעות מאושרות (סה״כ)</span><span class="v">${fmt(tA)}</span><span class="s">מדווחות: ${fmt(tR)}</span></div>
-    <div class="kpi"><span class="l">שינוי מהדוח הקודם</span><span class="v">${up}<span class="small muted"> עלו</span></span><span class="s">${down} ירדו · ${same} ללא שינוי</span></div>
-    <div class="kpi"><span class="l">חריגות פתוחות</span><span class="v">${an.jump.length+an.drop.length+an.gap.length}</span><span class="s"><a href="#anomalies" class="linkish">${an.jump.length} קפיצות · ${an.drop.length} ירידות · ${an.gap.length} פערים</a></span></div>
+    <div class="kpi"><span class="l">שעות מאושרות (סה״כ)</span><span class="v">${fmt(tA)}</span><span class="s">מדווחות ${fmt(tR)} · ממתינות ${fmt(tW)}</span></div>
+    <div class="kpi"><span class="l">שינוי מהדוח הקודם</span><span class="v">${sumD > 0 ? '+' : ''}${fmt(sumD)}</span><span class="s">${ch.up} עלו · ${ch.down} ירדו · ${ch.same} ללא שינוי · ${ch.first} חדשים</span></div>
+    <div class="kpi"><span class="l">חריגים</span><span class="v">${an.jump.length+an.drop.length+an.gap.length+an.streak.length}</span><span class="s"><a href="#anomalies" class="linkish">${an.jump.length} תוספות · ${an.drop.length} ירידות · ${an.gap.length} פערים · ${an.streak.length} ללא שינוי</a></span></div>
   </div>
   <div class="grid g2">
     <div class="panel"><h2>מצב השכבות מול היעדים</h2><div style="display:flex;flex-direction:column;gap:12px">${gradeRows}</div>
       <div class="legend" style="margin-top:12px"><span><i style="background:var(--gold)"></i>מצטיינים ${cnt.exc}</span><span><i style="background:var(--accent)"></i>פוטנציאל ${cnt.pot}</span><span><i style="background:var(--up)"></i>עומדים בחובה ${cnt.req}</span><span><i style="background:var(--down)"></i>מתחת לחובה ${cnt.below}</span></div></div>
-    <div class="panel"><h2>דוחות אחרונים</h2>${S.reports.length ? `<div class="tbl-wrap"><table><thead><tr><th>תאריך העלאה</th><th>קובץ</th><th>שנה</th><th class="n">תלמידים</th></tr></thead><tbody>
+    <div class="panel"><h2>דוחות אחרונים</h2>${S.reports.length ? `<div class="tbl-wrap"><table><thead><tr><th>תאריך דיווח</th><th>קובץ</th><th>שנה</th><th class="n">תלמידים</th></tr></thead><tbody>
       ${S.reports.slice(-5).reverse().map(r => `<tr><td class="num">${fmtDate(r.uploadedAt)}</td><td>${esc(r.fileName)}</td><td>${syLabel(r.schoolYear)}</td><td class="n">${r.count}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">אין דוחות</p>'}</div>
   </div>`;
 }
 
+function classStats(label){
+  const m = Object.values(S.roster).filter(s => s.cls === label), withE = m.filter(s => S.C[s.id].e);
+  const ok = withE.filter(s => (S.C[s.id].hy || 0) >= S.C[s.id].req).length;
+  const avg = withE.length ? withE.reduce((x,s) => x + (S.C[s.id].hy || 0), 0) / withE.length : 0;
+  return {n: m.length, ok, avg, pct: withE.length ? ok / withE.length * 100 : 0};
+}
 function vGrades(){
   const all = students();
   if (!all.length) return `<div class="head"><h1>שכבות</h1></div>${noReports()}`;
   const cards = [10,11,12].map(g => {
-    const m = all.filter(s => s.grade === g), t = S.settings.targets[g];
-    const avg = m.length ? m.reduce((x,s) => x + (S.C[s.id].a || 0), 0) / m.length : 0;
+    const m = all.filter(s => s.grade === g), t = tgt(g);
     const ok = m.filter(s => ['req','pot','exc'].includes(S.C[s.id].status)).length;
     const tr = Object.keys(TRACKS).map(k => `${TRACKS[k]} ${m.filter(s=>s.track===k).length}`).join(' · ');
-    return `<a class="gradecard" href="#grade/${g}" style="text-decoration:none;color:inherit">
+    return `<a class="gradecard" href="#grade/${g}">
       <div class="row" style="justify-content:space-between"><span class="big">${GR[g]}</span><span class="muted num">${m.length} תלמידים · ${classesOf(g).length} כיתות</span></div>
       <div class="bar"><i style="width:${m.length ? ok/m.length*100 : 0}%;background:var(--up)"></i></div>
-      <div class="small"><b class="num">${m.length ? Math.round(ok/m.length*100) : 0}%</b> עומדים ביעד החובה (${t.req} ש׳) · ממוצע <b class="num">${fmt(avg)}</b> ש׳ מאושרות</div>
+      <div class="small"><b class="num">${m.length ? Math.round(ok/m.length*100) : 0}%</b> עומדים בחובה · יעדים: חובה ${t.req} · הצטיינות ${t.exc} · פוטנציאל ${t.pot}</div>
       <div class="small muted">${tr}</div></a>`;
   }).join('');
-  return `<div class="head"><div><h1>שכבות</h1><p>בחרו שכבה לפירוט לפי כיתות ותלמידים</p></div></div><div class="grid g3">${cards}</div>`;
+  const rows = [10,11,12].flatMap(g => classesOf(g).map(label => {
+    const c = S.classes[classKey(label)] || {}, st = classStats(label), target = c.target != null && c.target !== '' ? +c.target : tgt(g).req;
+    return `<tr><td><a class="linkish" href="#grade/${g}" data-act="goto-class" data-v="${esc(label)}">${esc(label)}</a></td><td>${esc(c.mmatz || '')}</td><td dir="ltr" style="text-align:end">${esc(c.phone || '')}</td><td class="n">${st.n}</td><td class="n">${fmt(target)}</td><td class="n">${fmt(st.avg)}</td>
+      <td><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="bar" style="flex:1"><i style="width:${st.pct}%;background:var(--up)"></i></div><span class="small num">${st.ok}/${st.n}</span></div></td></tr>`;
+  })).join('');
+  return `<div class="head"><div><h1>שכבות</h1><p>בחרו שכבה או כיתה לפירוט</p></div></div><div class="grid g3">${cards}</div>
+  <div class="panel"><h2>כיתות: ממ״צ, יעד והתקדמות</h2><div class="tbl-wrap"><table><thead><tr><th>כיתה</th><th>ממ״צ</th><th>טלפון</th><th class="n">תלמידים</th><th class="n">יעד שעות</th><th class="n">ממוצע שעות בשנה</th><th>עומדים ביעד</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="small muted" style="margin:8px 0 0">יעד הכיתה נקבע בכרטיס הכיתה. כשלא נקבע יעד, משמש יעד החובה של השכבה.</p></div>`;
 }
 
+function classPanel(label, g){
+  const key = classKey(label), c = S.classes[key] || {key, label, grade:g, target:'', mmatz:'', phone:'', email:''};
+  const st = classStats(label), target = c.target !== '' && c.target != null ? +c.target : tgt(g).req;
+  const ed = S.ui.classEdit && S.ui.classEdit.key === key ? S.ui.classEdit : null;
+  if (ed) return `<div class="panel"><h2>כיתה ${esc(label)}: עריכת פרטים</h2><div class="grid g4">
+      <label class="f">יעד שעות לכיתה<input type="number" min="0" id="ce-target" data-ce="target" value="${esc(ed.target)}" placeholder="${tgt(g).req}"></label>
+      <label class="f">ממ״צ<input type="text" id="ce-mmatz" data-ce="mmatz" value="${esc(ed.mmatz)}"></label>
+      <label class="f">טלפון<input type="text" id="ce-phone" data-ce="phone" value="${esc(ed.phone)}" dir="ltr"></label>
+      <label class="f">דוא״ל<input type="email" id="ce-email" data-ce="email" value="${esc(ed.email)}" dir="ltr"></label></div>
+      <div class="row" style="margin-top:12px"><button class="btn pri" data-act="save-class">שמירה</button><button class="btn" data-act="cancel-class">ביטול</button></div></div>`;
+  return `<div class="panel row" style="justify-content:space-between;align-items:flex-start">
+    <div style="display:flex;flex-direction:column;gap:6px;min-width:0"><h2>כיתה ${esc(label)}</h2>
+      <span>ממ״צ: <b>${esc(c.mmatz || 'לא הוגדר')}</b>${c.phone ? ` · <span dir="ltr">${esc(c.phone)}</span>` : ''}${c.email ? ` · <span dir="ltr">${esc(c.email)}</span>` : ''}</span>
+      <span class="muted small">יעד: ${fmt(target)} שעות${c.target === '' || c.target == null ? ' (יעד החובה של השכבה)' : ''} · ממוצע ${fmt(st.avg)} · ${st.ok} מתוך ${st.n} עומדים ביעד</span>
+      <div class="bar" style="max-width:340px"><i style="width:${st.pct}%;background:var(--up)"></i></div></div>
+    <button class="btn" data-act="edit-class" data-v="${esc(label)}" data-g="${g}">עריכת פרטי כיתה</button></div>`;
+}
 function vGrade(){
-  const g = +(route().split('/')[1]) || 10, u = S.ui, sy = S.settings.sy || currentSY();
+  const g = +(route().split('/')[1]) || 10, u = S.ui, sy = SY();
   const years = []; for (let y = sy - (g - 10); y <= sy; y++) years.push(y);
   let m = students().filter(s => s.grade === g);
   const clsList = classesOf(g);
   if (u.cls && !clsList.includes(u.cls)) u.cls = '';
   if (u.cls) m = m.filter(s => s.cls === u.cls);
   if (u.track) m = m.filter(s => s.track === u.track);
-  if (u.q) { const q = normName(u.q); m = m.filter(s => normName(s.name).includes(q) || normName(s.place).includes(q)); }
-  const key = {name: s => s.name, cls: s => s.cls, app: s => S.C[s.id].a ?? -1, rep: s => S.C[s.id].r ?? -1, gap: s => S.C[s.id].gap ?? -1, delta: s => S.C[s.id].delta ?? -1e9}[u.sort] || (s => s.name);
+  if (u.q) { const q = normName(u.q); m = m.filter(s => normName(s.name).includes(q) || normName(placesText(s)).includes(q)); }
+  const key = {name: s => s.name, cls: s => s.cls, app: s => S.C[s.id].a ?? -1, rep: s => S.C[s.id].r ?? -1, gap: s => S.C[s.id].gap ?? -1, delta: s => S.C[s.id].delta ?? -1e9, hy: s => S.C[s.id].hy ?? -1}[u.sort] || (s => s.name);
   m.sort((a,b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y,'he',{numeric:true}) : x - y) * u.dir; });
   const th = (k, l, n) => `<th class="sort${n?' n':''}" data-act="sort" data-k="${k}">${l}${u.sort===k ? (u.dir>0?' ▴':' ▾') : ''}</th>`;
   const selN = m.filter(s => u.sel[s.id]).length;
-  return `<div class="head"><div><h1>שכבת ${GR[g]}</h1><p>${m.length} תלמידים מוצגים · שעות היסטוריות לפי שנת לימוד</p></div>
-    <div class="chips">${[10,11,12].map(x => `<a class="chip" href="#grade/${x}" aria-pressed="${x===g}" style="text-decoration:none;color:inherit">${GR[x]}</a>`).join('')}</div></div>
+  return `<div class="head"><div><h1>שכבת ${GR[g]}${u.cls ? ` · כיתה ${esc(u.cls)}` : ''}</h1><p>${m.length} תלמידים מוצגים · שעות לפי שנת לימוד</p></div>
+    <div class="chips">${[10,11,12].map(x => `<a class="chip" href="#grade/${x}" aria-pressed="${x===g}">${GR[x]}</a>`).join('')}</div></div>
   <div class="panel row" style="justify-content:space-between">
     <div class="chips"><button class="chip" data-act="cls" data-v="" aria-pressed="${!u.cls}">כל הכיתות</button>${clsList.map(c => `<button class="chip" data-act="cls" data-v="${esc(c)}" aria-pressed="${u.cls===c}">${esc(c)}</button>`).join('')}</div>
     <div class="row"><select id="f-track" data-ch="track"><option value="">כל המסלולים</option>${Object.entries(TRACKS).map(([k,v]) => `<option value="${k}"${u.track===k?' selected':''}>${v}</option>`).join('')}</select>
     <input type="search" id="f-q" data-in="q" placeholder="חיפוש שם או מקום" value="${esc(u.q)}"></div>
   </div>
+  ${u.cls ? classPanel(u.cls, g) : ''}
   ${selN ? `<div class="note row" style="justify-content:space-between"><span>${selN} תלמידים נבחרו</span><span class="row"><input type="text" id="list-name" placeholder="שם לרשימה"><button class="btn sm pri" data-act="save-sel-list">שמירה כרשימה</button><button class="btn sm" data-act="clear-sel">ניקוי בחירה</button></span></div>` : ''}
-  ${!m.length ? '<div class="panel empty">אין תלמידים שתואמים לסינון.</div>' : `<div class="tbl-wrap"><table><thead><tr><th><input type="checkbox" data-act="sel-all" aria-label="בחירת כולם" ${selN===m.length?'checked':''}></th>${th('name','שם התלמיד')}${th('cls','כיתה')}<th>מסלול</th><th>מקום התנדבות</th>${th('rep','מדווחות',1)}${th('app','מאושרות',1)}${th('gap','פער',1)}${th('delta','שינוי',1)}
-    ${years.map(y => `<th class="n">${syLabel(y)} (${GR[g - (sy - y)]})</th>`).join('')}<th>סטטוס</th></tr></thead><tbody>
-    ${m.map(s => { const c = S.C[s.id]; return `<tr><td><input type="checkbox" data-act="sel" data-id="${s.id}" aria-label="בחירה" ${u.sel[s.id]?'checked':''}></td><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]||''}</td><td>${esc(s.place||'')}</td>
-      <td class="n">${fmt(c.r)}</td><td class="n"><b>${fmt(c.a)}</b></td><td class="n">${c.gap ? `<span class="${c.gap >= S.settings.th.gap ? 'pill p-warn' : ''}">${fmt(c.gap)}</span>` : fmt(c.gap)}</td><td class="n">${c.e ? deltaPill(c.delta) : ''}</td>
-      ${years.map(y => `<td class="n">${fmt(syHours(s, y))}</td>`).join('')}<td>${statusPill(c.status)}</td></tr>`; }).join('')}
+  ${!m.length ? '<div class="panel empty">אין תלמידים שתואמים לסינון.</div>' : `<div class="tbl-wrap"><table><thead><tr><th><input type="checkbox" data-act="sel-all" aria-label="בחירת כולם" ${selN===m.length?'checked':''}></th>${th('name','שם התלמיד')}${th('cls','כיתה')}<th>מסלול</th><th>מקומות התנדבות</th>${th('rep','מדווחות',1)}${th('app','מאושרות',1)}<th class="n">ממתינות</th><th class="n">נדחו</th>${th('gap','פער',1)}${th('delta','שינוי',1)}
+    ${years.map(y => `<th class="n">${syLabel(y)} (${GR[g - (sy - y)]})</th>`).join('')}<th class="n">יעד</th><th>סטטוס</th><th>דיווח אחרון</th></tr></thead><tbody>
+    ${m.map(s => { const c = S.C[s.id]; return `<tr><td><input type="checkbox" data-act="sel" data-id="${s.id}" aria-label="בחירה" ${u.sel[s.id]?'checked':''}></td><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]||''}</td><td>${esc(placesText(s))}</td>
+      <td class="n">${fmt(c.r)}</td><td class="n"><b>${fmt(c.a)}</b></td><td class="n">${fmt(c.w)}</td><td class="n">${fmt(c.x)}</td><td class="n">${c.gap != null && c.gap >= S.settings.th.gap ? `<span class="pill p-warn">${fmt(c.gap)}</span>` : fmt(c.gap)}</td><td class="n">${deltaPill(c)}</td>
+      ${years.map(y => `<td class="n">${fmt(hoursForSY(s, y))}</td>`).join('')}<td class="n">${fmt(c.req)}</td><td>${statusPill(c.status)}</td><td class="num">${fmtDate(c.lastAt)}</td></tr>`; }).join('')}
   </tbody></table></div>`}`;
 }
 
 function vPlaces(){
-  const all = students(), counts = {};
-  all.forEach(s => { if (s.place) counts[s.place] = (counts[s.place] || 0) + 1; });
+  const all = students(), counts = {}, hrs = {};
+  all.forEach(s => (s.places || []).forEach(p => { counts[p] = (counts[p] || 0) + 1; hrs[p] = (hrs[p] || 0) + (S.C[s.id].a || 0); }));
   const byName = {}; Object.values(S.places).forEach(p => byName[p.name] = p);
   const names = [...new Set([...Object.keys(byName), ...Object.keys(counts)])].sort((a,b) => a.localeCompare(b,'he'));
   const ed = S.ui.placeEdit;
-  const form = ed ? `<div class="panel"><h2>${ed.id && S.places[ed.id] ? 'עריכת מקום' : 'מקום התנדבות חדש'}</h2><div class="grid g3">
+  const form = ed ? `<div class="panel"><h2>${S.places[ed.id] ? 'עריכת מקום' : 'מקום התנדבות חדש'}</h2><div class="grid g3">
       <label class="f">שם המקום<input type="text" id="pl-name" data-pl="name" value="${esc(ed.name)}"></label>
       <label class="f">כתובת<input type="text" id="pl-address" data-pl="address" value="${esc(ed.address)}"></label>
       <label class="f">איש/אשת קשר<input type="text" id="pl-contact" data-pl="contact" value="${esc(ed.contact)}"></label>
       <label class="f">טלפון<input type="text" id="pl-phone" data-pl="phone" value="${esc(ed.phone)}" dir="ltr"></label>
       <label class="f" style="grid-column:1/-1">הערות<input type="text" id="pl-notes" data-pl="notes" value="${esc(ed.notes)}"></label></div>
       <div class="row" style="margin-top:12px"><button class="btn pri" data-act="save-place">שמירה</button><button class="btn" data-act="cancel-place">ביטול</button></div></div>` : '';
-  const sel = S.ui.place;
-  const members = sel ? all.filter(s => s.place === sel) : [];
-  return `<div class="head"><div><h1>מקומות התנדבות</h1><p>${names.length} מקומות · שיוך התלמידים מתעדכן מעמודת המקום בדוח או בכרטיס התלמיד</p></div><button class="btn pri" data-act="new-place">הוספת מקום</button></div>
+  const sel = S.ui.place, members = sel ? all.filter(s => (s.places || []).includes(sel)) : [];
+  return `<div class="head"><div><h1>מקומות התנדבות</h1><p>${names.length} מקומות · השיוך מתעדכן מעמודת המקום בדוח או מכרטיס התלמיד</p></div><button class="btn pri" data-act="new-place">הוספת מקום</button></div>
   ${form}
-  ${!names.length ? '<div class="panel empty">עדיין אין מקומות התנדבות. הוסיפו מקום או ייבאו דוח שיש בו עמודת מקום.</div>' : `<div class="tbl-wrap"><table><thead><tr><th>מקום</th><th>כתובת</th><th>איש/אשת קשר</th><th>טלפון</th><th class="n">תלמידים</th><th class="n">שעות מאושרות</th><th></th></tr></thead><tbody>
-    ${names.map(n => { const p = byName[n]; const hrs = all.filter(s => s.place === n).reduce((x,s) => x + (S.C[s.id].a||0), 0);
-      return `<tr><td><button class="linkish" data-act="pick-place" data-v="${esc(n)}">${esc(n)}</button></td><td>${esc(p?.address||'')}</td><td>${esc(p?.contact||'')}</td><td dir="ltr" style="text-align:end">${esc(p?.phone||'')}</td><td class="n">${counts[n]||0}</td><td class="n">${fmt(hrs)}</td>
+  ${!names.length ? '<div class="panel empty">עדיין אין מקומות התנדבות. הוסיפו מקום או העלו דוח שיש בו עמודת מקום.</div>' : `<div class="tbl-wrap"><table><thead><tr><th>מקום</th><th>כתובת</th><th>איש/אשת קשר</th><th>טלפון</th><th class="n">תלמידים</th><th class="n">שעות מאושרות</th><th></th></tr></thead><tbody>
+    ${names.map(n => { const p = byName[n];
+      return `<tr><td><button class="linkish" data-act="pick-place" data-v="${esc(n)}">${esc(n)}</button></td><td>${esc(p?.address||'')}</td><td>${esc(p?.contact||'')}</td><td dir="ltr" style="text-align:end">${esc(p?.phone||'')}</td><td class="n">${counts[n]||0}</td><td class="n">${fmt(hrs[n]||0)}</td>
       <td>${p ? `<button class="btn sm" data-act="edit-place" data-id="${p.id}">עריכה</button> ${confirmBtn('pl:'+p.id,'מחיקה','del-place',`data-id="${p.id}"`)}` : `<button class="btn sm" data-act="adopt-place" data-v="${esc(n)}">הוספת פרטים</button>`}</td></tr>`; }).join('')}
   </tbody></table></div>`}
   ${sel ? `<div class="panel"><h2>תלמידים ב${esc(sel)} (${members.length})</h2>${members.length ? `<div class="tbl-wrap"><table><thead><tr><th>שם</th><th>כיתה</th><th>מסלול</th><th class="n">מאושרות</th><th>סטטוס</th></tr></thead><tbody>${members.map(s => `<tr><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]}</td><td class="n">${fmt(S.C[s.id].a)}</td><td>${statusPill(S.C[s.id].status)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">אין תלמידים משויכים.</p>'}</div>` : ''}`;
@@ -489,51 +607,89 @@ function vPlaces(){
 
 function vTracking(){
   if (!S.L) return `<div class="head"><h1>מעקב</h1></div>${noReports()}`;
-  const u = S.ui, th = S.settings.th;
+  const u = S.ui;
+  const tabs = `<div class="tabs" role="tablist"><button class="tab" role="tab" data-act="trk-tab" data-v="change" aria-selected="${u.trkTab==='change'}">שינוי מהדוח הקודם</button><button class="tab" role="tab" data-act="trk-tab" data-v="monthly" aria-selected="${u.trkTab==='monthly'}">מעקב חודשי לפי כיתה</button></div>`;
+  const gsel = `<select id="trk-grade" data-ch="trkGrade"><option value="">כל השכבות</option>${[10,11,12].map(g => `<option value="${g}"${u.trkGrade==g?' selected':''}>${GR[g]}</option>`).join('')}</select>`;
+  if (u.trkTab === 'monthly') return `<div class="head"><div><h1>מעקב חודשי</h1><p>כמה תלמידים בכל כיתה קיבלו עדכון שעות מאושרות בכל חודש בשנת ${syLabel(SY())}</p></div>${gsel}</div>${tabs}${monthly()}`;
+  const th = S.settings.th;
   let m = students().filter(s => S.C[s.id].e);
   if (u.trkGrade) m = m.filter(s => s.grade === +u.trkGrade);
-  const k = {up:0, down:0, same:0, nw:0, stuck:0};
-  m.forEach(s => { const c = S.C[s.id]; c.delta == null ? k.nw++ : c.delta > 0 ? k.up++ : c.delta < 0 ? k.down++ : k.same++; if (c.streak >= th.streak) k.stuck++; });
-  const f = u.trkFilter;
-  m = m.filter(s => { const c = S.C[s.id]; return f === 'all' || (f==='up' && c.delta > 0) || (f==='down' && c.delta < 0) || (f==='same' && c.delta === 0) || (f==='stuck' && c.streak >= th.streak) || (f==='new' && c.delta == null); });
+  const k = {up:0, down:0, same:0, first:0, stuck:0}; let sum = 0;
+  m.forEach(s => { const c = S.C[s.id]; k[c.change]++; sum += c.delta || 0; if (c.streak >= th.streak) k.stuck++; });
+  const total = m.length, f = u.trkFilter;
+  m = m.filter(s => { const c = S.C[s.id]; return f === 'all' || f === c.change || (f === 'stuck' && c.streak >= th.streak); });
   m.sort((a,b) => (S.C[b.id].delta ?? -1e9) - (S.C[a.id].delta ?? -1e9));
   const chip = (v, l, n) => `<button class="chip" data-act="trk" data-v="${v}" aria-pressed="${f===v}">${l} <span class="num">${n}</span></button>`;
-  return `<div class="head"><div><h1>מעקב</h1><p>השוואת הדוח מ־${fmtDate(S.L.uploadedAt)} ${S.Pv ? `לדוח הקודם מ־${fmtDate(S.Pv.uploadedAt)}` : '(אין דוח קודם להשוואה)'}</p></div>
-    <select id="trk-grade" data-ch="trkGrade"><option value="">כל השכבות</option>${[10,11,12].map(g => `<option value="${g}"${u.trkGrade==g?' selected':''}>${GR[g]}</option>`).join('')}</select></div>
-  <div class="chips">${chip('all','הכול',m.length && k.up+k.down+k.same+k.nw)}${chip('up','עלייה',k.up)}${chip('down','ירידה',k.down)}${chip('same','ללא שינוי',k.same)}${chip('stuck',`${th.streak}+ דוחות ללא שינוי`,k.stuck)}${chip('new','חדשים בדוח',k.nw)}</div>
-  ${!m.length ? '<div class="panel empty">אין תלמידים בקטגוריה הזו.</div>' : `<div class="tbl-wrap"><table><thead><tr><th>שם התלמיד</th><th>כיתה</th><th class="n">מאושרות קודם</th><th class="n">מאושרות עכשיו</th><th>שינוי</th><th class="n">מדווחות קודם</th><th class="n">מדווחות עכשיו</th><th class="n">רצף ללא שינוי</th></tr></thead><tbody>
-    ${m.map(s => { const c = S.C[s.id]; return `<tr><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td class="n">${fmt(c.p?.a)}</td><td class="n"><b>${fmt(c.a)}</b></td><td>${deltaPill(c.delta)}</td><td class="n">${fmt(c.p?.r)}</td><td class="n">${fmt(c.r)}</td>
-      <td class="n">${c.streak ? `<span class="pill ${c.streak >= th.streak ? 'p-warn' : 'p-same'}">${c.streak} דוחות</span>` : '—'}</td></tr>`; }).join('')}</tbody></table></div>`}`;
+  return `<div class="head"><div><h1>מעקב</h1><p>השוואה לדוח הקודם · דוח אחרון ${fmtDate(S.L.uploadedAt)} · סך השינוי: <b class="num">${sum > 0 ? '+' : ''}${fmt(sum)}</b> שעות מאושרות</p></div>${gsel}</div>${tabs}
+  <div class="chips">${chip('all','הכול',total)}${chip('up','עלייה',k.up)}${chip('down','ירידה',k.down)}${chip('same','ללא שינוי',k.same)}${chip('first','דיווח ראשון',k.first)}${chip('stuck',`${th.streak}+ דוחות ללא שינוי`,k.stuck)}</div>
+  ${!m.length ? '<div class="panel empty">אין תלמידים בקטגוריה הזו.</div>' : `<div class="tbl-wrap"><table><thead><tr><th>שם התלמיד</th><th>כיתה</th><th class="n">מאושרות קודם</th><th class="n">מאושרות עכשיו</th><th>שינוי</th><th class="n">מדווחות קודם</th><th class="n">מדווחות עכשיו</th><th class="n">רצף ללא שינוי</th><th>דיווח אחרון</th></tr></thead><tbody>
+    ${m.map(s => { const c = S.C[s.id]; return `<tr><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td class="n">${fmt(c.p?.a)}</td><td class="n"><b>${fmt(c.a)}</b></td><td>${deltaPill(c)}</td><td class="n">${fmt(c.p?.r)}</td><td class="n">${fmt(c.r)}</td>
+      <td class="n">${c.streak ? `<span class="pill ${c.streak >= th.streak ? 'p-warn' : 'p-same'}">${c.streak} דוחות</span>` : '—'}</td><td class="num">${fmtDate(c.lastAt)}</td></tr>`; }).join('')}</tbody></table></div>`}`;
+}
+function monthly(){
+  const sy = SY(), now = Date.now(), months = [];
+  for (let i = 0; i < 12; i++) { const y = i < 4 ? sy : sy + 1, mo = (8 + i) % 12; const start = new Date(y, mo, 1).getTime(), end = new Date(y, mo + 1, 1).getTime(); if (start <= now) months.push({y, mo, start, end}); }
+  const loaded = S.reports.filter(r => S.rdata[r.id]);
+  const lastBefore = (sid, t) => { for (let i = loaded.length - 1; i >= 0; i--) { if (loaded[i].uploadedAt >= t) continue; const e = S.rdata[loaded[i].id][sid]; if (e) return e; } return null; };
+  const lastIn = (sid, mo) => { for (let i = loaded.length - 1; i >= 0; i--) { const r = loaded[i]; if (r.uploadedAt < mo.start || r.uploadedAt >= mo.end) continue; const e = S.rdata[r.id][sid]; if (e) return e; } return null; };
+  const hasReports = months.map(mo => loaded.some(r => r.uploadedAt >= mo.start && r.uploadedAt < mo.end));
+  const grades = S.ui.trkGrade ? [+S.ui.trkGrade] : [10,11,12];
+  const tot = months.map(() => [0,0]);
+  const rows = grades.flatMap(g => classesOf(g).map(label => {
+    const mem = Object.values(S.roster).filter(s => s.cls === label), yearSet = new Set();
+    const cells = months.map((mo, i) => {
+      if (!hasReports[i]) return '<td class="n muted">—</td>';
+      let n = 0; mem.forEach(s => { const e = lastIn(s.id, mo); if (!e) return; const b = lastBefore(s.id, mo.start); if (e.a > (b ? b.a : 0)) { n++; yearSet.add(s.id); } });
+      tot[i][0] += n; tot[i][1] += mem.length;
+      const ratio = mem.length ? n / mem.length : 0;
+      return `<td class="n"><span class="heat" style="background:color-mix(in srgb,var(--accent) ${Math.round(ratio*70)}%,transparent);${ratio > .5 ? 'color:var(--accent-ink)' : ''}">${n}/${mem.length}</span></td>`;
+    }).join('');
+    return `<tr><td><b>${esc(label)}</b></td><td>${esc(S.classes[classKey(label)]?.mmatz || '')}</td>${cells}<td class="n">${yearSet.size}/${mem.length}</td></tr>`;
+  })).join('');
+  if (!rows) return '<div class="panel empty">אין כיתות להצגה.</div>';
+  return `<div class="tbl-wrap"><table><thead><tr><th>כיתה</th><th>ממ״צ</th>${months.map(mo => `<th class="n">${MONTHS[mo.mo]} ${String(mo.y).slice(2)}</th>`).join('')}<th class="n">עודכנו השנה</th></tr></thead><tbody>${rows}
+    <tr><td><b>סה״כ</b></td><td></td>${months.map((mo, i) => `<td class="n"><b>${hasReports[i] ? `${tot[i][0]}/${tot[i][1]}` : '—'}</b></td>`).join('')}<td></td></tr></tbody></table></div>
+    <p class="small muted" style="margin:0">בכל תא: מספר התלמידים שהשעות המאושרות שלהם עלו בדוחות שהועלו באותו חודש, מתוך כל תלמידי הכיתה. חודש בלי דוחות מסומן ב־—.</p>`;
 }
 
 function vAnomalies(){
-  if (!S.L) return `<div class="head"><h1>חריגות</h1></div>${noReports()}`;
+  if (!S.L) return `<div class="head"><h1>חריגים</h1></div>${noReports()}`;
   const an = anomalies(), th = S.settings.th, t = S.ui.anom;
-  const defs = {jump:['קפיצת שעות',`עלייה של ${th.jump}+ שעות מאושרות מהדוח הקודם`], drop:['ירידה','ירידה בשעות מאושרות או מדווחות לעומת הדוח הקודם'], gap:['פער מדווחות מול מאושרות',`${th.gap}+ שעות מדווחות שעדיין לא אושרו`]};
+  const defs = {jump:['תוספת חריגה של שעות',`עלייה של ${th.jump}+ שעות מאושרות מהדוח הקודם`], drop:['ירידה בשעות מאושרות',`ירידה של ${th.drop}+ שעות מאושרות`],
+    gap:['פער מדווחות מול מאושרות',`${th.gap}+ שעות מדווחות שלא אושרו`], streak:['ללא שינוי',`${th.streak}+ דוחות רצופים בלי שינוי בשעות`]};
   const list = an[t];
-  return `<div class="head"><div><h1>חריגות</h1><p>בדוח מ־${fmtDate(S.L.uploadedAt)} · הספים נקבעים בהגדרות</p></div></div>
-  <div class="grid g3">${Object.entries(defs).map(([k,[l,d]]) => `<button class="kpi" style="text-align:start;cursor:pointer;${t===k?'border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)':''}" data-act="anom" data-v="${k}"><span class="l">${l}</span><span class="v">${an[k].length}</span><span class="s">${d}</span></button>`).join('')}</div>
-  ${!list.length ? '<div class="panel empty">אין חריגות מהסוג הזה בדוח האחרון.</div>' : `<div class="tbl-wrap"><table><thead><tr><th>שם התלמיד</th><th>כיתה</th><th>מסלול</th><th class="n">מאושרות קודם</th><th class="n">מאושרות</th><th>שינוי</th><th class="n">מדווחות</th><th class="n">פער</th></tr></thead><tbody>
-    ${list.map(s => { const c = S.C[s.id]; return `<tr><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]}</td><td class="n">${fmt(c.p?.a)}</td><td class="n"><b>${fmt(c.a)}</b></td><td>${deltaPill(c.delta)}${c.deltaR < 0 ? ' <span class="pill p-down">מדווחות ▼</span>' : ''}</td><td class="n">${fmt(c.r)}</td><td class="n">${fmt(c.gap)}</td></tr>`; }).join('')}</tbody></table></div>`}`;
+  return `<div class="head"><div><h1>חריגים</h1><p>בדוח האחרון של כל תלמיד · הספים נקבעים בהגדרות</p></div></div>
+  <div class="grid g4">${Object.entries(defs).map(([k,[l,d]]) => `<button class="kpi" aria-pressed="${t===k}" data-act="anom" data-v="${k}"><span class="l">${l}</span><span class="v">${an[k].length}</span><span class="s">${d}</span></button>`).join('')}</div>
+  ${!list.length ? '<div class="panel empty">אין חריגים מהסוג הזה.</div>' : `<div class="tbl-wrap"><table><thead><tr><th>שם התלמיד</th><th>כיתה</th><th>מסלול</th><th class="n">מאושרות קודם</th><th class="n">מאושרות</th><th>שינוי</th><th class="n">מדווחות</th><th class="n">ממתינות</th><th class="n">פער</th><th class="n">רצף</th></tr></thead><tbody>
+    ${list.map(s => { const c = S.C[s.id]; return `<tr><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]}</td><td class="n">${fmt(c.p?.a)}</td><td class="n"><b>${fmt(c.a)}</b></td><td>${deltaPill(c)}</td><td class="n">${fmt(c.r)}</td><td class="n">${fmt(c.w)}</td><td class="n">${fmt(c.gap)}</td><td class="n">${c.streak}</td></tr>`; }).join('')}</tbody></table></div>`}`;
 }
 
+function excList(){
+  const u = S.ui;
+  let m = students().filter(s => S.C[s.id].e);
+  if (u.excGrade) m = m.filter(s => s.grade === +u.excGrade);
+  if (u.excTrack) m = m.filter(s => s.track === u.excTrack);
+  if (!u.excAll) m = m.filter(s => ['pot','exc'].includes(S.C[s.id].status));
+  return m.sort((a,b) => (S.C[b.id].hy||0) - (S.C[a.id].hy||0));
+}
 function vExcellence(){
-  const u = S.ui, g = u.excGrade, t = S.settings.targets[g];
-  let m = students().filter(s => s.grade === g && S.C[s.id].e);
-  m.sort((a,b) => (S.C[b.id].a||0) - (S.C[a.id].a||0));
-  const k = {exc:0,pot:0,req:0,below:0}; m.forEach(s => k[S.C[s.id].status]++);
-  if (u.excFilter) m = m.filter(s => S.C[s.id].status === u.excFilter);
-  return `<div class="head"><div><h1>פוטנציאל להצטיינות</h1><p>לפי שעות מאושרות מול יעדי שכבת ${GR[g]}: חובה ${t.req} · פוטנציאל ${t.pot} · הצטיינות ${t.exc}</p></div>
-    <div class="chips">${[10,11,12].map(x => `<button class="chip" data-act="excg" data-v="${x}" aria-pressed="${x===g}">${GR[x]}</button>`).join('')}</div></div>
-  <div class="grid g4">${['exc','pot','req','below'].map(st => `<button class="kpi" style="text-align:start;cursor:pointer;${u.excFilter===st?'border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)':''}" data-act="excf" data-v="${st}"><span class="l">${STATUS[st]}</span><span class="v">${k[st]}</span></button>`).join('')}</div>
-  ${!m.length ? (S.L ? '<div class="panel empty">אין תלמידים בקטגוריה הזו.</div>' : noReports()) : `<div class="tbl-wrap"><table><thead><tr><th>שם התלמיד</th><th>כיתה</th><th>מסלול</th><th class="n">מאושרות</th><th>התקדמות להצטיינות</th><th class="n">חסר להצטיינות</th><th>סטטוס</th></tr></thead><tbody>
-    ${m.map(s => { const c = S.C[s.id], pct = Math.min(100, (c.a||0) / t.exc * 100); return `<tr><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]}</td><td class="n"><b>${fmt(c.a)}</b></td>
-      <td style="min-width:140px"><div class="bar"><i style="width:${pct}%;background:var(--${c.status==='exc'?'gold':c.status==='pot'?'accent':c.status==='req'?'up':'down'})"></i></div></td>
-      <td class="n">${c.a >= t.exc ? '—' : fmt(t.exc - (c.a||0))}</td><td>${statusPill(c.status)}</td></tr>`; }).join('')}</tbody></table></div>`}`;
+  const u = S.ui, m = excList();
+  const tg = [10,11,12].map(g => { const t = tgt(g); return `${GR[g]}: ${t.req}/${t.exc}/${t.pot}`; }).join(' · ');
+  return `<div class="head"><div><h1>פוטנציאל להצטיינות</h1><p>לפי שעות מאושרות בשנת השכבה הנוכחית · יעדים (חובה/הצטיינות/פוטנציאל): ${tg}</p></div>
+    <div class="row"><button class="btn" data-act="exc-dl" data-f="csv" ${m.length?'':'disabled'}>ייצוא CSV</button><button class="btn pri" data-act="exc-dl" data-f="xlsx" ${m.length?'':'disabled'}>ייצוא Excel</button></div></div>
+  <div class="panel row">
+    <div class="chips"><button class="chip" data-act="excg" data-v="" aria-pressed="${!u.excGrade}">כל השכבות</button>${[10,11,12].map(x => `<button class="chip" data-act="excg" data-v="${x}" aria-pressed="${u.excGrade==x}">${GR[x]}</button>`).join('')}</div>
+    <select id="exc-track" data-ch="excTrack"><option value="">כל המסלולים</option>${Object.entries(TRACKS).map(([k,v]) => `<option value="${k}"${u.excTrack===k?' selected':''}>${v}</option>`).join('')}</select>
+    <label class="row small" style="gap:6px"><input type="checkbox" data-act="exc-all" ${u.excAll?'checked':''}>הצגת כל התלמידים, גם מתחת לסף</label>
+  </div>
+  ${!m.length ? (S.L ? '<div class="panel empty">אין תלמידים שעברו את סף הפוטנציאל בסינון הזה.</div>' : noReports()) : `<div class="tbl-wrap"><table><thead><tr><th>שם התלמיד</th><th>כיתה</th><th>מסלול</th><th class="n">שעות בשנת השכבה</th><th class="n">מאושרות (סה״כ)</th><th>התקדמות להצטיינות</th><th class="n">חסרות לחובה</th><th class="n">חסרות להצטיינות</th><th>סטטוס</th></tr></thead><tbody>
+    ${m.map(s => { const c = S.C[s.id], t = tgt(s.grade), pct = t.exc ? Math.min(100, (c.hy||0) / t.exc * 100) : 100; return `<tr><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]}</td><td class="n"><b>${fmt(c.hy)}</b></td><td class="n">${fmt(c.a)}</td>
+      <td style="min-width:140px"><div class="bar"><i style="width:${pct}%;background:${barColor(c.status)}"></i></div></td>
+      <td class="n">${fmt(c.missReq)}</td><td class="n">${fmt(c.missExc)}</td><td>${statusPill(c.status)}</td></tr>`; }).join('')}</tbody></table></div>`}`;
 }
 
 /* ---------- import ---------- */
-const FIELD_LABELS = {ignore:'לא לייבא', name:'שם מלא', first:'שם פרטי', last:'שם משפחה', cls:'כיתה', grade:'שכבה', track:'מסלול', place:'מקום התנדבות', rep:'שעות מדווחות', app:'שעות מאושרות'};
+const FIELD_LABELS = {ignore:'לא לייבא', name:'שם מלא', first:'שם פרטי', last:'שם משפחה', cls:'כיתה', grade:'שכבה', track:'מסלול', place:'מקומות התנדבות', rep:'שעות מדווחות', app:'שעות מאושרות', pend:'שעות ממתינות', rej:'שעות שנדחו'};
 function fieldOptions(){
   const o = Object.entries(FIELD_LABELS);
   for (let y = 2022; y <= 2028; y++) { o.push(['ya:'+y, `מאושרות ${y}`]); o.push(['yr:'+y, `מדווחות ${y}`]); }
@@ -543,10 +699,14 @@ function fieldOptions(){
 function classifyHeader(label){
   const raw = String(label || ''), n = raw.replace(/["'״׳`\s.\-_:]/g, '');
   if (!n) return 'ignore';
-  const isApp = /מאושר|אושר/.test(n), isRep = /מדווח|דווח|דיווח/.test(n);
+  if (/^(תז|תעודתזהות|מספרזהות|מסזהות|זהות|מסתז|מזהה)$/.test(n)) return 'ignore';
+  if (/תאריך/.test(n)) return 'ignore';
+  const isPend = /ממתינ|בהמתנה|בטיפול/.test(n), isRej = /נדח|נדחו|נדחות/.test(n);
+  const isApp = !isPend && /מאושר|אושר/.test(n), isRep = /מדווח|דווח|דיווח/.test(n);
   const yr = raw.match(/20[2-3]\d/);
-  if (yr && !/תאריך/.test(n)) return (isRep && !isApp ? 'yr:' : 'ya:') + yr[0];
-  if (/^(תז|תעודתזהות|מספרזהות|מסזהות|זהות|מסתז)$/.test(n)) return 'ignore';
+  if (yr && !isPend && !isRej) return (isRep && !isApp ? 'yr:' : 'ya:') + yr[0];
+  if (isPend) return 'pend';
+  if (isRej) return 'rej';
   const words = raw.replace(/["'״׳`]/g, '').split(/[\s\-\/,:()]+/).filter(Boolean);
   if (/שעות/.test(n) && words.length > 1) {
     const w = words.find(x => ['י','יא','יב','10','11','12'].includes(x));
@@ -555,11 +715,11 @@ function classifyHeader(label){
   if (isApp) return 'app'; if (isRep) return 'rep';
   if (/שםפרטי|^פרטי$/.test(n)) return 'first';
   if (/שםמשפחה|^משפחה$/.test(n)) return 'last';
-  if (/^(שם|שםמלא|שםהתלמיד|שםהתלמידה|שםתלמיד|תלמיד|תלמידה|שםומשפחה|שםהתלמידה)$/.test(n) || /שםמלא|שםהתלמיד/.test(n)) return 'name';
-  if (/^שכבה$/.test(n)) return 'grade';
+  if (/^(שם|שםמלא|שםהתלמיד|שםהתלמידה|שםתלמיד|תלמיד|תלמידה|שםומשפחה|שםמשתתף|משתתף)$/.test(n) || /שםמלא|שםהתלמיד/.test(n)) return 'name';
+  if (/^שכבה$|^שכבתגיל$/.test(n)) return 'grade';
   if (/כיתה/.test(n)) return 'cls';
   if (/מסלול|תוכנית|תכנית/.test(n)) return 'track';
-  if (/מקום|ארגון|מוסד|עמותה/.test(n)) return 'place';
+  if (/מקום|מקומות|ארגון|מוסד|עמותה|התנסות/.test(n)) return 'place';
   if (/שעות/.test(n)) return 'hours';
   return 'ignore';
 }
@@ -570,20 +730,20 @@ function analyzeSheet(imp){
   grid.forEach(r => { while (r.length < ncols) r.push(''); });
   const parentOK = new Set(), wide = new Set();
   (ws['!merges'] || []).forEach(mg => {
-    const v = grid[mg.s.r]?.[mg.s.c];
-    const w = mg.e.c - mg.s.c + 1;
+    const v = grid[mg.s.r]?.[mg.s.c], w = mg.e.c - mg.s.c + 1;
     for (let r = mg.s.r; r <= mg.e.r; r++) for (let c = mg.s.c; c <= mg.e.c; c++) {
       if (grid[r]) grid[r][c] = v;
       if (w >= 2 && w < ncols * 0.7) parentOK.add(r + ':' + c);
-      if (w >= ncols * 0.7 && w > 1) wide.add(r + ':' + c);
+      if (w > 1 && w >= ncols * 0.7) wide.add(r + ':' + c);
     }
   });
-  const labelsFor = r => grid[r].map((v, c) => {
+  const labelsFor = r => (grid[r] || []).map((v, c) => {
     const cur = String(v ?? '').trim(), up = r > 0 ? String(grid[r-1][c] ?? '').trim() : '';
     if (!up || up === cur || wide.has((r-1) + ':' + c)) return cur;
     if (!cur || parentOK.has((r-1) + ':' + c)) return (up + ' ' + cur).trim();
     return cur;
   });
+  imp.labelsFor = labelsFor;
   let best = -1, bestScore = 0;
   for (let r = 0; r < Math.min(grid.length, 25); r++) {
     const types = labelsFor(r).map(classifyHeader);
@@ -591,24 +751,27 @@ function analyzeSheet(imp){
     const score = new Set(types.filter(t => t !== 'ignore')).size + (hasName ? 3 : 0);
     if (hasName && score >= bestScore) { best = r; bestScore = score; }
   }
-  imp.grid = grid; imp.ncols = ncols;
-  if (best < 0) { imp.headerRow = 0; imp.labels = labelsFor(0); imp.map = imp.labels.map(() => 'ignore'); imp.err = 'לא נמצאה שורת כותרות עם עמודת שם. בחרו ידנית מה כל עמודה מכילה.'; return; }
-  imp.err = null; imp.headerRow = best; imp.labels = labelsFor(best);
-  const map = imp.labels.map(classifyHeader);
-  const has = t => map.includes(t);
+  imp.grid = grid; imp.excluded = new Set(); imp.fz = {};
+  setHeaderRow(imp, best < 0 ? 0 : best);
+  imp.err = best < 0 ? 'לא נמצאה שורת כותרות עם עמודת שם. בחרו את שורת הכותרות או סמנו ידנית מה כל עמודה מכילה.' : null;
+}
+function setHeaderRow(imp, r){
+  imp.headerRow = Math.max(0, Math.min(r, imp.grid.length - 1));
+  imp.labels = imp.labelsFor(imp.headerRow);
+  const map = imp.labels.map(classifyHeader), has = t => map.includes(t);
   map.forEach((t, i) => { if (t === 'hours') map[i] = !has('app') ? (map.indexOf('hours') === i ? 'app' : 'ignore') : !has('rep') ? 'rep' : 'ignore'; });
-  const seen = new Set(); map.forEach((t, i) => { if (t !== 'ignore' && seen.has(t)) map[i] = 'ignore'; seen.add(t); });
+  const seen = new Set(); map.forEach((t, i) => { if (t !== 'ignore' && t !== 'place' && seen.has(t)) map[i] = 'ignore'; seen.add(t); });
   imp.map = map;
 }
 function parseRows(imp){
-  const M = imp.map, rows = [];
-  const col = t => M.indexOf(t);
-  const ci = {name:col('name'), first:col('first'), last:col('last'), cls:col('cls'), grade:col('grade'), track:col('track'), place:col('place'), rep:col('rep'), app:col('app')};
-  const yaCols = [], yrCols = [], gbCols = [];
-  M.forEach((t, i) => { if (t.startsWith('ya:')) yaCols.push([+t.slice(3), i]); if (t.startsWith('yr:')) yrCols.push([+t.slice(3), i]); if (t.startsWith('gb:')) gbCols.push([+t.slice(3), i]); });
+  const M = imp.map, rows = [], col = t => M.indexOf(t);
+  const ci = {name:col('name'), first:col('first'), last:col('last'), cls:col('cls'), grade:col('grade'), track:col('track'), rep:col('rep'), app:col('app'), pend:col('pend'), rej:col('rej')};
+  const placeCols = [], yaCols = [], yrCols = [], gbCols = [];
+  M.forEach((t, i) => { if (t === 'place') placeCols.push(i); if (t.startsWith('ya:')) yaCols.push([+t.slice(3), i]); if (t.startsWith('yr:')) yrCols.push([+t.slice(3), i]); if (t.startsWith('gb:')) gbCols.push([+t.slice(3), i]); });
+  const sum = o => round(Object.values(o).reduce((x,y)=>x+y,0));
   for (let r = imp.headerRow + 1; r < imp.grid.length; r++) {
     const row = imp.grid[r], v = i => i >= 0 ? row[i] : '';
-    let first = String(v(ci.first) ?? '').trim(), last = String(v(ci.last) ?? '').trim();
+    const first = String(v(ci.first) ?? '').trim(), last = String(v(ci.last) ?? '').trim();
     let name = ci.name >= 0 ? String(v(ci.name) ?? '').trim() : '';
     if (!name) name = [first, last].filter(Boolean).join(' ');
     name = name.replace(/\s+/g, ' ');
@@ -616,64 +779,91 @@ function parseRows(imp){
     const e = {};
     if (ci.app >= 0) e.a = round(toNum(v(ci.app)));
     if (ci.rep >= 0) e.r = round(toNum(v(ci.rep)));
+    if (ci.pend >= 0) e.w = round(toNum(v(ci.pend)));
+    if (ci.rej >= 0) e.x = round(toNum(v(ci.rej)));
     if (yaCols.length) { e.ya = {}; yaCols.forEach(([y, i]) => e.ya[y] = round(toNum(row[i]))); }
     if (yrCols.length) { e.yr = {}; yrCols.forEach(([y, i]) => e.yr[y] = round(toNum(row[i]))); }
     if (gbCols.length) { e.g = {}; gbCols.forEach(([g, i]) => e.g[g] = round(toNum(row[i]))); }
-    if (e.a == null) e.a = e.ya ? round(Object.values(e.ya).reduce((x,y)=>x+y,0)) : e.g ? round(Object.values(e.g).reduce((x,y)=>x+y,0)) : (e.r != null ? e.r : (e.yr ? round(Object.values(e.yr).reduce((x,y)=>x+y,0)) : 0));
-    if (e.r == null && e.yr) e.r = round(Object.values(e.yr).reduce((x,y)=>x+y,0));
-    const pc = parseClass(v(ci.cls)) || parseClass(v(ci.grade));
-    const pg = parseClass(v(ci.grade));
-    rows.push({name, first, last, cls: pc ? (pc.num ? pc.label : (pg && pg.grade === pc.grade ? pc.label : pc.label)) : '', grade: pc ? pc.grade : (pg ? pg.grade : null),
-      track: parseTrack(v(ci.track)), place: String(v(ci.place) ?? '').trim(), e});
+    if (e.a == null) e.a = e.ya ? sum(e.ya) : e.g ? sum(e.g) : e.r != null ? e.r : e.yr ? sum(e.yr) : 0;
+    if (e.r == null && e.yr) e.r = sum(e.yr);
+    const pc = parseClass(v(ci.cls)), pg = parseClass(v(ci.grade));
+    const cls = pc ? (pc.num ? pc.label : (pg && pg.num ? pg.label : pc.label)) : (pg ? pg.label : '');
+    const places = [...new Set(placeCols.flatMap(i => splitPlaces(row[i])))];
+    rows.push({ri: r, name, first, last, cls, grade: pc ? pc.grade : (pg ? pg.grade : null), track: parseTrack(v(ci.track)), places, e});
   }
   return rows;
 }
-function matchRows(rows){
+function matchRows(rows, imp){
   const idx = new Map(), add = (k, s) => { if (!k) return; if (!idx.has(k)) idx.set(k, []); idx.get(k).push(s); };
   Object.values(S.roster).forEach(s => { add(normName(s.name), s); if (s.first && s.last) add(normName(s.last + ' ' + s.first), s); });
-  const used = new Set(); let matched = 0, created = 0, dup = 0;
+  const used = new Set(), fuzzy = [], dupNames = new Set(), seenN = new Set();
   rows.forEach(row => {
-    let c = idx.get(normName(row.name)) || (row.first && row.last ? idx.get(normName(row.last + ' ' + row.first)) : null) || [];
+    const nk = normName(row.name); if (seenN.has(nk)) dupNames.add(row.name); seenN.add(nk);
+    let c = idx.get(nk) || (row.first && row.last ? idx.get(normName(row.last + ' ' + row.first)) : null) || [];
     c = c.filter(s => !used.has(s.id));
     if (c.length > 1 && row.cls) { const f = c.filter(s => s.cls === row.cls); if (f.length) c = f; }
     if (c.length > 1 && row.grade) { const f = c.filter(s => s.grade === row.grade); if (f.length) c = f; }
-    row.sid = c[0]?.id || null;
-    if (row.sid) { used.add(row.sid); matched++; } else { created++; if (idx.has(normName(row.name))) dup++; }
+    row.sid = c[0]?.id || null; row.how = row.sid ? 'exact' : null;
+    if (row.sid) used.add(row.sid);
+  });
+  const pool = Object.values(S.roster).filter(s => !used.has(s.id)), rank = {order:3, partial:2, typo:1};
+  rows.filter(r => !r.sid).forEach(row => {
+    let best = null;
+    for (const s of pool) {
+      if (used.has(s.id)) continue;
+      if (row.grade && Math.abs(s.grade - row.grade) > 1) continue;
+      const sim = similarity(row.name, s.name); if (!sim || sim === 'same') continue;
+      if (!best || rank[sim] > rank[best.sim] || (rank[sim] === rank[best.sim] && s.grade === row.grade)) best = {s, sim};
+    }
+    if (best) {
+      const ov = imp && imp.fz ? imp.fz[row.ri] : undefined, on = ov != null ? ov : best.sim !== 'typo';
+      fuzzy.push({row, s: best.s, sim: best.sim, on});
+      if (on) { row.sid = best.s.id; row.how = 'fuzzy'; used.add(best.s.id); }
+    }
   });
   const missing = Object.values(S.roster).filter(s => !used.has(s.id));
-  return {matched, created, dup, missing};
+  return {fuzzy, dupNames:[...dupNames], missing};
 }
 async function hashBuf(buf){
   try { const d = await crypto.subtle.digest('SHA-256', buf); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2,'0')).join(''); }
   catch (e) { let h = 2166136261; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i++) { h ^= u[i]; h = Math.imul(h, 16777619); } return 'f' + (h >>> 0).toString(16) + u.length; }
 }
 async function readFile(file){
-  S.ui.impMsg = null;
+  S.ui.impMsg = null; S.ui.impSummary = null;
   if (typeof XLSX === 'undefined') { S.ui.impMsg = {k:'err', t:'ספריית קריאת קובצי Excel לא נטענה. רעננו את הדף ונסו שוב.'}; return render(); }
   const buf = await file.arrayBuffer();
   const hash = await hashBuf(buf.slice(0));
   const dupR = S.reports.find(r => r.hash === hash);
-  if (dupR) { S.ui.imp = null; S.ui.impMsg = {k:'err', t:`הקובץ הזה כבר יובא ב־${fmtDT(dupR.uploadedAt)} (${dupR.fileName}). לא ניתן לייבא אותו פעם נוספת.`}; return render(); }
+  if (dupR) { S.ui.imp = null; S.ui.impMsg = {k:'err', t:`הקובץ הזה כבר הועלה ב־${fmtDT(dupR.uploadedAt)} (${dupR.fileName}). לא ניתן להעלות אותו פעם נוספת.`}; return render(); }
   let wb; try { wb = XLSX.read(buf, {type:'array'}); } catch (e) { S.ui.impMsg = {k:'err', t:'לא הצלחתי לקרוא את הקובץ. ודאו שזה קובץ Excel ‏(xlsx/xls) או CSV.'}; return render(); }
-  const imp = {fileName:file.name, hash, wb, sheet:wb.SheetNames[0], sy:S.settings.sy || currentSY()};
+  const imp = {fileName:file.name, hash, wb, sheet:wb.SheetNames[0], sy:SY()};
   analyzeSheet(imp); S.ui.imp = imp; render();
 }
+function importHistory(){
+  return `<div class="panel"><h2>היסטוריית דוחות</h2>${S.reports.length ? `<div class="tbl-wrap"><table><thead><tr><th>תאריך דיווח (העלאה)</th><th>קובץ</th><th>שנת לימוד</th><th class="n">תלמידים</th><th class="n">מאושרות</th><th></th></tr></thead><tbody>
+    ${S.reports.slice().reverse().map(r => `<tr><td class="num">${fmtDT(r.uploadedAt)}</td><td>${esc(r.fileName)}</td><td>${syLabel(r.schoolYear)}</td><td class="n">${r.count}</td><td class="n">${fmt(r.totals?.a)}</td>
+      <td><div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-act="dl-report" data-id="${r.id}">הורדה</button>${confirmBtn('rp:'+r.id,'מחיקה','del-report',`data-id="${r.id}"`)}</div></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">עדיין לא הועלו דוחות.</p>'}</div>`;
+}
 function vImport(){
-  const imp = S.ui.imp, msg = S.ui.impMsg, sy = S.settings.sy || currentSY();
-  const hist = `<div class="panel"><h2>היסטוריית ייבוא</h2>${S.reports.length ? `<div class="tbl-wrap"><table><thead><tr><th>תאריך דיווח (העלאה)</th><th>קובץ</th><th>שנת לימוד</th><th class="n">תלמידים</th><th class="n">מאושרות</th><th></th></tr></thead><tbody>
-    ${S.reports.slice().reverse().map(r => `<tr><td class="num">${fmtDT(r.uploadedAt)}</td><td>${esc(r.fileName)}</td><td>${syLabel(r.schoolYear)}</td><td class="n">${r.count}</td><td class="n">${fmt(r.totals?.a)}</td><td>${confirmBtn('rp:'+r.id,'מחיקת דוח','del-report',`data-id="${r.id}"`)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">עדיין לא יובאו דוחות.</p>'}</div>`;
+  const imp = S.ui.imp, msg = S.ui.impMsg, sy = SY(), sm = S.ui.impSummary;
   const msgHtml = msg ? `<div class="note ${msg.k}">${esc(msg.t)}</div>` : '';
-  if (!imp) return `<div class="head"><div><h1>ייבוא דוח</h1><p>דוח שבועי מקובץ Excel. תאריך הדיווח נקבע לפי מועד ההעלאה.</p></div></div>${msgHtml}
+  const sumHtml = sm ? `<div class="panel"><h2>סיכום הייבוא האחרון</h2><div class="grid g4">
+      <div class="kpi"><span class="l">תלמידים בדוח</span><span class="v">${sm.total}</span><span class="s">${sm.excluded ? `${sm.excluded} שורות הוסרו` : 'ללא שורות שהוסרו'}</span></div>
+      <div class="kpi"><span class="l">תלמידים קיימים שעודכנו</span><span class="v">${sm.matched}</span><span class="s">${sm.fuzzy} מהם בהתאמה משוערת</span></div>
+      <div class="kpi"><span class="l">תלמידים חדשים</span><span class="v">${sm.created}</span><span class="s">נוספו לרשימה</span></div>
+      <div class="kpi"><span class="l">שעות מאושרות בדוח</span><span class="v">${fmt(sm.a)}</span><span class="s">${sm.zero} תלמידים עם 0 שעות</span></div></div>
+      <div class="row" style="margin-top:12px"><a class="btn" href="#tracking">למעקב השינויים</a><a class="btn" href="#anomalies">לחריגים</a></div></div>` : '';
+  if (!imp) return `<div class="head"><div><h1>העלאת דוח</h1><p>דוח שבועי או תקופתי ממערכת מאיה. תאריך הדיווח נקבע לפי מועד ההעלאה.</p></div></div>${msgHtml}${sumHtml}
     <label class="drop" id="drop" for="file-in"><h2>גררו לכאן קובץ Excel או לחצו לבחירה</h2><p class="muted" style="margin:6px 0 0">xlsx · xls · csv · כל התלמידים ברשימה ייובאו, גם אלה שאין להם שעות</p></label>
-    <input type="file" id="file-in" accept=".xlsx,.xls,.csv" hidden>${hist}`;
-  const rows = parseRows(imp), st = matchRows(rows.map(r => ({...r})));
+    <input type="file" id="file-in" accept=".xlsx,.xls,.csv" hidden>${importHistory()}`;
+  const rows = parseRows(imp), st = matchRows(rows, imp);
+  const active = rows.filter(r => !imp.excluded.has(r.ri));
   const fo = fieldOptions();
-  const sample = rows.slice(0, 8);
   const hasA = imp.map.includes('app'), hasName = imp.map.includes('name') || (imp.map.includes('first') && imp.map.includes('last'));
-  const ycols = imp.map.filter(t => /^y[ar]:/.test(t)), gcols = imp.map.filter(t => t.startsWith('gb:'));
+  const ycols = [...new Set(imp.map.filter(t => /^y[ar]:/.test(t)).map(t => t.slice(3)))], gcols = imp.map.filter(t => t.startsWith('gb:'));
   const syOpts = []; for (let y = sy - 3; y <= sy + 1; y++) syOpts.push(y);
-  return `<div class="head"><div><h1>ייבוא דוח: תצוגה מקדימה</h1><p>${esc(imp.fileName)} · ${rows.length} תלמידים · תאריך הדיווח יהיה ${fmtDate(Date.now())}</p></div>
-    <div class="row"><button class="btn" data-act="imp-cancel">ביטול</button><button class="btn pri" data-act="imp-go" ${rows.length && hasName ? '' : 'disabled'}>אישור וייבוא</button></div></div>
+  return `<div class="head"><div><h1>העלאת דוח: תצוגה מקדימה</h1><p>${esc(imp.fileName)} · ${active.length} תלמידים ייובאו · תאריך הדיווח יהיה ${fmtDate(Date.now())}</p></div>
+    <div class="row"><button class="btn" data-act="imp-cancel">ביטול</button><button class="btn pri" data-act="imp-go" ${active.length && hasName && !imp.busy ? '' : 'disabled'}>${imp.busy ? 'מייבא…' : 'אישור וייבוא'}</button></div></div>
   ${msgHtml}${imp.err ? `<div class="note warn">${esc(imp.err)}</div>` : ''}
   <div class="panel grid g3">
     <label class="f">שיוך לשנת לימוד<select id="imp-sy" data-ch="imp-sy">${syOpts.map(y => `<option value="${y}"${y===imp.sy?' selected':''}>${syFull(y)}</option>`).join('')}</select></label>
@@ -681,41 +871,54 @@ function vImport(){
     <label class="f">שורת הכותרות<input type="number" id="imp-hr" data-ch="imp-hr" min="1" value="${imp.headerRow + 1}"></label>
   </div>
   <div class="grid g4">
-    <div class="kpi"><span class="l">תלמידים קיימים שזוהו</span><span class="v">${st.matched}</span><span class="s">התאמה לפי שם</span></div>
-    <div class="kpi"><span class="l">תלמידים חדשים</span><span class="v">${st.created}</span><span class="s">${st.dup ? `${st.dup} שמות כפולים בקובץ` : 'ייווספו לרשימה'}</span></div>
-    <div class="kpi"><span class="l">ברשימה אך לא בדוח</span><span class="v">${st.missing.length}</span><span class="s">יישארו במערכת ללא שינוי</span></div>
+    <div class="kpi"><span class="l">תלמידים קיימים שזוהו</span><span class="v">${active.filter(r => r.sid).length}</span><span class="s">${st.fuzzy.filter(f => f.on).length} מהם בהתאמה משוערת</span></div>
+    <div class="kpi"><span class="l">תלמידים חדשים</span><span class="v">${active.filter(r => !r.sid).length}</span><span class="s">${st.dupNames.length ? `${st.dupNames.length} שמות מופיעים פעמיים בקובץ` : 'ייווספו לרשימה'}</span></div>
+    <div class="kpi"><span class="l">במערכת אך לא בדוח</span><span class="v">${st.missing.length}</span><span class="s">יישארו במערכת ללא שינוי</span></div>
     <div class="kpi"><span class="l">עמודות שזוהו</span><span class="v">${imp.map.filter(t => t !== 'ignore').length}</span><span class="s">${ycols.length ? `${ycols.length} עמודות שנים` : 'ללא עמודות שנים'}${gcols.length ? ` · ${gcols.length} לפי שכבה` : ''}</span></div>
   </div>
   ${!hasA ? '<div class="note warn">לא זוהתה עמודת שעות מאושרות. השעות המאושרות יחושבו מעמודות השנים או השכבות, ואם אין כאלה מהשעות המדווחות.</div>' : ''}
+  ${st.dupNames.length ? `<div class="note warn">שמות שמופיעים יותר מפעם אחת בקובץ: ${esc(st.dupNames.slice(0, 8).join(', '))}${st.dupNames.length > 8 ? '…' : ''}. בדקו אם להסיר שורה כפולה.</div>` : ''}
+  ${st.fuzzy.length ? `<div class="panel"><h2>התאמות משוערות (${st.fuzzy.length})</h2><p class="muted small" style="margin:0 0 10px">שמות שלא נמצאה להם התאמה מדויקת אבל דומים לתלמיד קיים. אישור ההתאמה מונע כפילויות. בטלו סימון אם מדובר בתלמיד אחר. הבדל באות אחת לא מסומן מראש, כי לרוב מדובר בתלמיד אחר (למשל כהן ודהן).</p>
+    <div class="tbl-wrap"><table><thead><tr><th>התאמה</th><th>שם בקובץ</th><th>כיתה בקובץ</th><th>תלמיד במערכת</th><th>כיתה במערכת</th><th>סוג הדמיון</th></tr></thead><tbody>
+    ${st.fuzzy.map(f => `<tr><td><input type="checkbox" data-act="imp-fuzzy" data-ri="${f.row.ri}" ${f.on?'checked':''} aria-label="אישור התאמה"></td><td>${esc(f.row.name)}</td><td>${esc(f.row.cls)}</td><td>${esc(f.s.name)}</td><td>${esc(f.s.cls)}</td><td><span class="pill p-warn">${SIM_LABEL[f.sim]}</span></td></tr>`).join('')}</tbody></table></div></div>` : ''}
   <div class="panel"><h2>זיהוי עמודות</h2><p class="muted small" style="margin:0 0 10px">עמודת תעודת זהות לא מיובאת. התאמת התלמידים נעשית לפי שם.</p><div class="map-grid">
     ${imp.labels.map((l, i) => (l || imp.map[i] !== 'ignore') ? `<div class="mc${imp.map[i] !== 'ignore' ? ' on' : ''}"><b title="${esc(l)}">${esc(l || `עמודה ${i+1}`)}</b>
       <select id="map-${i}" data-ch="map" data-i="${i}">${fo.map(([k,v]) => `<option value="${k}"${imp.map[i]===k?' selected':''}>${v}</option>`).join('')}</select></div>` : '').join('')}
   </div></div>
-  <div class="panel"><h2>תצוגה מקדימה (${sample.length} מתוך ${rows.length})</h2><div class="tbl-wrap"><table><thead><tr><th>שם</th><th>כיתה</th><th>מסלול</th><th>מקום</th><th class="n">מדווחות</th><th class="n">מאושרות</th>${[...new Set(ycols.map(t=>t.slice(3)))].map(y => `<th class="n">${y}</th>`).join('')}${gcols.map(t => `<th class="n">שכבת ${GR[t.slice(3)]}</th>`).join('')}</tr></thead><tbody>
-    ${sample.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.cls)}</td><td>${r.track ? TRACKS[r.track] : '<span class="muted">—</span>'}</td><td>${esc(r.place)}</td><td class="n">${fmt(r.e.r)}</td><td class="n"><b>${fmt(r.e.a)}</b></td>
-      ${[...new Set(ycols.map(t=>t.slice(3)))].map(y => `<td class="n">${fmt(r.e.ya?.[y] ?? r.e.yr?.[y])}</td>`).join('')}${gcols.map(t => `<td class="n">${fmt(r.e.g?.[t.slice(3)])}</td>`).join('')}</tr>`).join('')}
-  </tbody></table></div></div>${hist}`;
+  <div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>כל השורות (${rows.length})</h2><span class="small muted">בטלו סימון כדי להסיר שורה מהייבוא · ${imp.excluded.size} הוסרו</span></div>
+  <div class="tbl-wrap tall"><table><thead><tr><th><input type="checkbox" data-act="imp-all" ${imp.excluded.size ? '' : 'checked'} aria-label="כל השורות"></th><th>שם</th><th>התאמה</th><th>כיתה</th><th>מסלול</th><th>מקומות</th><th class="n">מדווחות</th><th class="n">מאושרות</th><th class="n">ממתינות</th><th class="n">נדחו</th>${ycols.map(y => `<th class="n">${y}</th>`).join('')}${gcols.map(t => `<th class="n">שכבת ${GR[t.slice(3)]}</th>`).join('')}</tr></thead><tbody>
+    ${rows.map(r => { const off = imp.excluded.has(r.ri); return `<tr class="${off ? 'off' : ''}"><td><input type="checkbox" data-act="imp-row" data-ri="${r.ri}" ${off?'':'checked'} aria-label="ייבוא השורה"></td><td>${esc(r.name)}</td><td>${r.how === 'exact' ? '<span class="pill p-up">קיים</span>' : r.how === 'fuzzy' ? '<span class="pill p-warn">משוער</span>' : '<span class="pill p-first">חדש</span>'}</td><td>${esc(r.cls)}</td><td>${r.track ? TRACKS[r.track] : '<span class="muted">—</span>'}</td><td>${esc(r.places.join(', '))}</td><td class="n">${fmt(r.e.r)}</td><td class="n"><b>${fmt(r.e.a)}</b></td><td class="n">${fmt(r.e.w)}</td><td class="n">${fmt(r.e.x)}</td>
+      ${ycols.map(y => `<td class="n">${fmt(r.e.ya?.[y] ?? r.e.yr?.[y])}</td>`).join('')}${gcols.map(t => `<td class="n">${fmt(r.e.g?.[t.slice(3)])}</td>`).join('')}</tr>`; }).join('')}
+  </tbody></table></div></div>${importHistory()}`;
 }
 async function commitImport(){
   const imp = S.ui.imp; if (!imp || imp.busy) return;
-  if (S.reports.find(r => r.hash === imp.hash)) { S.ui.impMsg = {k:'err', t:'הקובץ הזה כבר יובא.'}; S.ui.imp = null; return render(); }
-  imp.busy = true; toast('מייבא…');
+  if (S.reports.find(r => r.hash === imp.hash)) { S.ui.impMsg = {k:'err', t:'הקובץ הזה כבר הועלה.'}; S.ui.imp = null; return render(); }
+  imp.busy = true; render();
   try {
-    const rows = parseRows(imp); matchRows(rows);
-    const entries = {}, now = Date.now(); let tA = 0, tR = 0;
+    const all = parseRows(imp); matchRows(all, imp); const rows = all.filter(r => !imp.excluded.has(r.ri));
+    const entries = {}, now = Date.now(); let tA = 0, tR = 0, created = 0, matched = 0, fuzzy = 0, zero = 0;
     for (const row of rows) {
       let s = row.sid && S.roster[row.sid];
-      if (!s) { s = {id: uid('s'), name: row.name, first: row.first || '', last: row.last || '', cls: row.cls || '', grade: row.grade || 10, track: row.track || 'regular', place: row.place || '', note: '', ck: nextChunk(), created: now}; S.roster[s.id] = s; }
-      else { if (row.cls) s.cls = row.cls; if (row.grade) s.grade = row.grade; if (row.track) s.track = row.track; if (row.place) s.place = row.place; }
+      if (s && entries[s.id]) s = null;
+      if (!s) { s = {id: uid('s'), name: row.name, first: row.first || '', last: row.last || '', cls: row.cls || '', grade: row.grade || 10, track: row.track || 'regular', places: row.places, target: null, note: '', ck: nextChunk(), created: now}; S.roster[s.id] = s; created++; }
+      else {
+        matched++; if (row.how === 'fuzzy') fuzzy++;
+        if (row.cls) s.cls = row.cls; if (row.grade) s.grade = row.grade; if (row.track) s.track = row.track;
+        if (row.first) s.first = row.first; if (row.last) s.last = row.last;
+        if (row.places.length) s.places = [...new Set([...(s.places || []), ...row.places])];
+      }
       s.lastSeen = now;
-      entries[s.id] = {...row.e, gr: s.grade};
-      tA += row.e.a || 0; tR += row.e.r || 0;
+      entries[s.id] = {...row.e, gr: s.grade, c: s.cls, ...(row.places.length ? {pl: row.places} : {})};
+      tA += row.e.a || 0; tR += row.e.r || 0; if (!row.e.a) zero++;
     }
     const meta = {id: uid('r'), uploadedAt: now, fileName: imp.fileName, hash: imp.hash, schoolYear: +imp.sy, count: rows.length, totals: {a: round(tA), r: round(tR)}};
     await P.saveRoster();
     await P.saveReport(meta, entries);
-    for (const row of rows) if (row.place && !Object.values(S.places).some(p => p.name === row.place)) await P.savePlace({id: uid('p'), name: row.place, address:'', contact:'', phone:'', notes:''});
+    const known = new Set(Object.values(S.places).map(p => p.name));
+    for (const row of rows) for (const pl of row.places) if (!known.has(pl)) { known.add(pl); await P.savePlace({id: uid('p'), name: pl, address:'', contact:'', phone:'', notes:''}); }
     S.ui.imp = null; S.ui.impMsg = {k:'ok', t:`הדוח יובא: ${rows.length} תלמידים, שנת ${syLabel(meta.schoolYear)}, תאריך דיווח ${fmtDate(now)}.`};
+    S.ui.impSummary = {total: rows.length, excluded: imp.excluded.size, matched, fuzzy, created, a: tA, zero};
     dirty(); toast('הדוח יובא');
   } catch (e) {
     imp.busy = false; S.ui.impMsg = {k:'err', t: e && e.code === 'quota_exceeded' ? 'מאגר הנתונים מלא. מחקו דוחות ישנים ונסו שוב.' : 'הייבוא נכשל: ' + (e?.message || e)}; render();
@@ -724,12 +927,64 @@ async function commitImport(){
 
 /* ---------- compare ---------- */
 function namesFromSheet(wb){
-  const ws = wb.Sheets[wb.SheetNames[0]];
   const imp = {wb, sheet: wb.SheetNames[0]}; analyzeSheet(imp);
   if (!imp.err) return parseRows(imp).map(r => r.name);
-  return XLSX.utils.sheet_to_json(ws, {header:1, defval:''}).map(r => String(r.find(c => /[א-תa-z]/i.test(String(c))) || '').trim()).filter(Boolean);
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:''}).map(r => String(r.find(c => /[א-תa-z]/i.test(String(c))) || '').trim()).filter(Boolean);
 }
+function findDuplicates(){
+  const all = students(), groups = [], used = new Set();
+  for (let i = 0; i < all.length; i++) {
+    if (used.has(all[i].id)) continue;
+    const g = [all[i]], sims = [];
+    for (let j = i + 1; j < all.length; j++) {
+      if (used.has(all[j].id)) continue;
+      const a = all[i], b = all[j];
+      if (Math.abs(a.grade - b.grade) > 1) continue;
+      const sim = similarity(a.name, b.name);
+      if (sim) { g.push(b); sims.push(sim); used.add(b.id); }
+    }
+    if (g.length > 1) { used.add(all[i].id); groups.push({g, sims}); }
+  }
+  return groups;
+}
+function reportCount(sid){ let n = 0; for (const r of S.reports) if (S.rdata[r.id]?.[sid]) n++; return n; }
 function vCompare(){
+  const u = S.ui;
+  const tabs = `<div class="tabs" role="tablist">${[['reports','בין שני דוחות'],['dups','כפילויות תלמידים'],['external','רשימה חיצונית']].map(([k,l]) => `<button class="tab" role="tab" data-act="cmp-tab" data-v="${k}" aria-selected="${u.cmpTab===k}">${l}</button>`).join('')}</div>`;
+  const head = `<div class="head"><div><h1>השוואת רשימות</h1><p>השוואה בין דוחות, איתור כפילויות וניקוי הרשימה</p></div></div>${tabs}`;
+  if (u.cmpTab === 'dups') return head + vDups();
+  if (u.cmpTab === 'external') return head + vExternal();
+  if (S.reports.length < 2) return head + '<div class="panel empty">כדי להשוות צריך לפחות שני דוחות.</div>';
+  const B = S.reports.find(r => r.id === u.cmpB) || S.reports[S.reports.length - 1];
+  const A = S.reports.find(r => r.id === u.cmpA) || S.reports[S.reports.length - 2];
+  const dA = S.rdata[A.id], dB = S.rdata[B.id];
+  const pick = `<div class="panel grid g2"><label class="f">דוח א׳ (קודם)${reportSelect('cmp-a', A.id)}</label><label class="f">דוח ב׳ (חדש)${reportSelect('cmp-b', B.id)}</label></div>`;
+  if (!dA || !dB) { loadReport(A.id).then(() => loadReport(B.id)).then(dirty); return head + pick + '<div class="panel empty">טוען את נתוני הדוחות…</div>'; }
+  const added = Object.keys(dB).filter(k => !dA[k] && S.roster[k]).map(k => S.roster[k]);
+  const gone = Object.keys(dA).filter(k => !dB[k] && S.roster[k]).map(k => S.roster[k]);
+  const moved = Object.keys(dB).filter(k => dA[k] && dA[k].c && dB[k].c && dA[k].c !== dB[k].c && S.roster[k]).map(k => ({s: S.roster[k], from: dA[k].c, to: dB[k].c}));
+  const changed = Object.keys(dB).filter(k => dA[k] && dA[k].a !== dB[k].a).length;
+  const sugg = s => { for (const o of gone) { const sim = similarity(s.name, o.name); if (sim) return {o, sim}; } return null; };
+  return head + pick + `
+  <div class="grid g4"><div class="kpi"><span class="l">בדוח א׳</span><span class="v">${Object.keys(dA).length}</span><span class="s">${fmtDate(A.uploadedAt)}</span></div><div class="kpi"><span class="l">בדוח ב׳</span><span class="v">${Object.keys(dB).length}</span><span class="s">${fmtDate(B.uploadedAt)}</span></div>
+    <div class="kpi"><span class="l">שינוי בשעות</span><span class="v">${changed}</span><span class="s">תלמידים שהשעות שלהם השתנו</span></div><div class="kpi"><span class="l">שינוי שיוך כיתה</span><span class="v">${moved.length}</span></div></div>
+  <div class="cols3">
+    <div class="panel"><h2>נוספו בדוח ב׳ <span class="pill p-up">${added.length}</span></h2><div class="list-box">${added.map(s => { const sg = sugg(s); return `<div><span>${nameBtn(s)} <span class="small muted">${esc(s.cls)}</span></span>${sg ? `<span class="row small" style="gap:6px"><span class="pill p-warn">אולי ${esc(sg.o.name)}</span><button class="btn sm" data-act="merge" data-keep="${sg.o.id}" data-drop="${s.id}">מיזוג</button></span>` : ''}</div>`; }).join('') || '<div class="muted">אין</div>'}</div></div>
+    <div class="panel"><h2>נעדרו מדוח ב׳ <span class="pill p-down">${gone.length}</span></h2><div class="list-box">${gone.map(s => `<div><span>${nameBtn(s)} <span class="small muted">${esc(s.cls)}</span></span><span class="small muted">${reportCount(s.id)} דוחות</span></div>`).join('') || '<div class="muted">אין</div>'}</div></div>
+    <div class="panel"><h2>שינוי שיוך כיתה <span class="pill p-warn">${moved.length}</span></h2><div class="list-box">${moved.map(x => `<div><span>${nameBtn(x.s)}</span><span class="small">${esc(x.from)} ← ${esc(x.to)}</span></div>`).join('') || '<div class="muted">אין</div>'}</div></div>
+  </div>
+  <p class="small muted" style="margin:0">תלמיד שנוסף בדוח ב׳ ודומה בשמו לתלמיד שנעדר ממנו הוא כנראה אותו תלמיד שנרשם בכתיב אחר. מיזוג מאחד את שני הכרטיסים ואת היסטוריית הדיווחים.</p>`;
+}
+function vDups(){
+  const groups = findDuplicates();
+  if (!groups.length) return '<div class="panel empty">לא נמצאו תלמידים עם שמות זהים או דומים באותה שכבה או בשכבות סמוכות.</div>';
+  return `<div class="note">נמצאו ${groups.length} קבוצות של תלמידים שאולי נרשמו פעמיים. בכל קבוצה בחרו את הכרטיס שנשאר, ושאר הכרטיסים יתמזגו לתוכו: הדיווחים, המקומות וההערות עוברים אליו. ייתכן גם שמדובר בשני תלמידים שונים עם אותו שם; אז אין צורך לעשות דבר.</div>
+  ${groups.map(({g, sims}) => `<div class="dupgrp"><div class="row"><b>${esc(g[0].name)}</b>${[...new Set(sims)].map(s => `<span class="pill p-warn">${SIM_LABEL[s]}</span>`).join('')}</div>
+    <div class="tbl-wrap"><table><thead><tr><th>שם</th><th>כיתה</th><th>מסלול</th><th class="n">דוחות</th><th>דיווח אחרון</th><th class="n">מאושרות</th><th>נוצר</th><th></th></tr></thead><tbody>
+    ${g.map(s => { const c = S.C[s.id]; return `<tr><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]}</td><td class="n">${reportCount(s.id)}</td><td class="num">${fmtDate(c.lastAt)}</td><td class="n">${fmt(c.a)}</td><td class="num">${fmtDate(s.created)}</td>
+      <td><button class="btn sm gold" data-act="merge-group" data-keep="${s.id}" data-ids="${g.map(x => x.id).join(',')}">להשאיר את זה ולמזג</button></td></tr>`; }).join('')}</tbody></table></div></div>`).join('')}`;
+}
+function vExternal(){
   const c = S.ui.cmp;
   const names = c.names || c.text.split(/\n|,|;/).map(s => s.trim()).filter(Boolean);
   const B = groupMembers(c.group), bIds = new Set(B.map(s => s.id));
@@ -738,10 +993,9 @@ function vCompare(){
   names.forEach(n => { const s = idx.get(normName(n)); if (s && bIds.has(s.id)) { if (!seen.has(s.id)) both.push(s); seen.add(s.id); } else onlyA.push({n, s}); });
   const onlyB = B.filter(s => !seen.has(s.id));
   const matchedIds = [...new Set(names.map(n => idx.get(normName(n))?.id).filter(Boolean))];
-  const box = (rows) => `<div class="list-box">${rows || '<div class="muted">אין</div>'}</div>`;
+  const box = rows => `<div class="list-box">${rows || '<div class="muted">אין</div>'}</div>`;
   const lists = Object.values(S.lists);
-  return `<div class="head"><div><h1>השוואת רשימות</h1><p>השוו רשימת שמות (מקובץ או הדבקה) מול קבוצה במערכת או רשימה שמורה</p></div></div>
-  <div class="grid g2">
+  return `<div class="grid g2">
     <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>רשימה א׳: שמות להשוואה</h2>
       <div class="row"><label class="btn" for="cmp-file">העלאת קובץ Excel</label><input type="file" id="cmp-file" accept=".xlsx,.xls,.csv" hidden>${c.fileName ? `<span class="small muted">${esc(c.fileName)} · ${names.length} שמות</span> <button class="btn sm" data-act="cmp-clear">ניקוי</button>` : ''}</div>
       ${c.names ? '' : `<textarea id="cmp-text" data-cmp="text" placeholder="או הדביקו שמות, שם בכל שורה">${esc(c.text)}</textarea>`}</div>
@@ -755,58 +1009,88 @@ function vCompare(){
   </div>` : ''}
   <div class="panel"><h2>רשימות שמורות</h2>${lists.length ? `<div class="tbl-wrap"><table><thead><tr><th>שם הרשימה</th><th class="n">תלמידים</th><th>נוצרה</th><th></th></tr></thead><tbody>${lists.map(l => `<tr><td>${esc(l.name)}</td><td class="n">${l.ids.length}</td><td class="num">${fmtDate(l.created)}</td><td>${confirmBtn('ls:'+l.id,'מחיקה','del-list',`data-id="${l.id}"`)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">אין רשימות שמורות. אפשר לשמור רשימה מכאן או מבחירת תלמידים בטבלת שכבה.</p>'}</div>`;
 }
+async function mergeStudents(keepId, dropIds){
+  const keep = S.roster[keepId]; if (!keep) return;
+  for (const did of dropIds) {
+    if (did === keepId) continue;
+    const d = S.roster[did]; if (!d) continue;
+    keep.places = [...new Set([...(keep.places || []), ...(d.places || [])])];
+    if (d.note && d.note !== keep.note) keep.note = [keep.note, d.note].filter(Boolean).join(' · ');
+    if (!keep.first && d.first) keep.first = d.first; if (!keep.last && d.last) keep.last = d.last;
+    if ((d.lastSeen || 0) > (keep.lastSeen || 0)) { keep.cls = d.cls || keep.cls; keep.grade = d.grade || keep.grade; keep.lastSeen = d.lastSeen; }
+    S.aliases[did] = keepId;
+    Object.keys(S.aliases).forEach(k => { if (S.aliases[k] === did) S.aliases[k] = keepId; });
+    Object.values(S.rdata).forEach(applyAliases);
+    for (const l of Object.values(S.lists)) if (l.ids.includes(did)) { l.ids = [...new Set(l.ids.map(x => x === did ? keepId : x))]; await P.saveList(l); }
+    delete S.roster[did];
+  }
+  await P.saveAliases(); await P.saveRoster();
+  toast('הכרטיסים מוזגו'); dirty();
+}
 
 /* ---------- export ---------- */
+const yearCols = () => FIXED_YEARS.flatMap(y => [
+  ['y'+y, `${y} (${syLabel(y-1)}) שעות`, s => yearHours(s, y) ?? 0],
+  ['mr'+y, `${y} חסרות לחובה`, s => { const g = yearGrade(s, y); return g == null ? '' : missFor(s, g, yearHours(s, y)).req; }],
+  ['me'+y, `${y} חסרות להצטיינות`, s => { const g = yearGrade(s, y); return g == null ? '' : missFor(s, g, yearHours(s, y)).exc; }]
+]);
+const FIXED_KEYS = FIXED_YEARS.flatMap(y => ['y'+y, 'mr'+y, 'me'+y]);
 function expColumns(){
-  const sy = S.settings.sy || currentSY();
+  const sy = SY();
   return [
-    ['name','שם התלמיד', s => s.name], ['grade','שכבה', s => GR[s.grade]], ['cls','כיתה', s => s.cls], ['track','מסלול', s => TRACKS[s.track]],
-    ['place','מקום התנדבות', s => s.place || ''], ['rep','שעות מדווחות', s => S.C[s.id].r ?? ''], ['app','שעות מאושרות', s => S.C[s.id].a ?? ''],
-    ['gap','פער מדווחות-מאושרות', s => S.C[s.id].gap ?? ''], ['delta','שינוי מהדוח הקודם', s => S.C[s.id].delta ?? ''], ['streak','דוחות ללא שינוי', s => S.C[s.id].streak],
-    ['status','סטטוס הצטיינות', s => STATUS[S.C[s.id].status]],
-    ...FIXED_YEARS.map(y => ['y'+y, `שעות ${y}`, s => yearHours(s, y) ?? 0]),
-    ...[10,11,12].map(g => ['g'+g, `שעות בשכבת ${GR[g]}`, s => gradeHours(s, g) ?? '']),
-    ['sy', `שעות בשנת ${syLabel(sy)}`, s => syHours(s, sy) ?? ''],
-    ['note','הערות', s => s.note || '']
+    ['פרטי תלמיד', [
+      ['name','שם מלא', s => s.name], ['first','שם פרטי', s => s.first || ''], ['last','שם משפחה', s => s.last || ''], ['grade','שכבה', s => GR[s.grade]], ['cls','כיתה', s => s.cls],
+      ['mmatz','ממ״צ', s => classOf(s)?.mmatz || ''], ['track','מסלול', s => TRACKS[s.track]], ['places','מקומות התנדבות', placesText], ['note','הערות', s => s.note || ''], ['last_at','תאריך דיווח אחרון', s => fmtDate(S.C[s.id].lastAt)]]],
+    ['שעות', [
+      ['rep','שעות מדווחות', s => S.C[s.id].r ?? ''], ['app','שעות מאושרות', s => S.C[s.id].a ?? ''], ['pend','שעות ממתינות', s => S.C[s.id].w ?? ''], ['rej','שעות שנדחו', s => S.C[s.id].x ?? ''],
+      ['gap','פער מדווחות-מאושרות', s => S.C[s.id].gap ?? ''], ['hy','שעות בשנת השכבה', s => S.C[s.id].hy ?? ''], ['req','יעד חובה', s => S.C[s.id].req], ['missReq','חסרות לחובה', s => S.C[s.id].missReq ?? ''], ['missExc','חסרות להצטיינות', s => S.C[s.id].missExc ?? ''], ['status','סטטוס הצטיינות', s => STATUS[S.C[s.id].status]]]],
+    ['פילוח', [
+      ...[10,11,12].map(g => ['g'+g, `שעות בשכבת ${GR[g]}`, s => gradeHours(s, g) ?? '']),
+      ...[sy-2, sy-1, sy].map(y => ['sy'+y, `שעות בשנת ${syLabel(y)}`, s => hoursForSY(s, y) ?? ''])]],
+    ['השוואה לדוח הקודם', [
+      ['prevA','מאושרות בדוח הקודם', s => S.C[s.id].p?.a ?? ''], ['delta','שינוי בשעות', s => S.C[s.id].delta ?? ''], ['change','מצב שינוי', s => CHANGE[S.C[s.id].change] || ''], ['streak','דוחות רצופים ללא שינוי', s => S.C[s.id].streak]]],
+    ['שנים קבועות', yearCols()]
   ];
 }
-const EXP_DEFAULT = ['name','grade','cls','track','place','rep','app','status','y2024','y2025','y2026'];
+const EXP_DEFAULT = ['name','grade','cls','track','places','rep','app','pend','status'];
+const COMPARE_COLS = ['prevA','app','delta','change'];
 function expRows(){
-  const x = S.ui.exp, cols = expColumns().filter(c => (x.cols || EXP_DEFAULT).includes(c[0]) || FIXED_YEARS.map(y=>'y'+y).includes(c[0]));
-  const pool = groupMembers(x.group), picked = x.picked;
-  const list = picked ? pool.filter(s => picked[s.id]) : pool;
+  const x = S.ui.exp, flat = expColumns().flatMap(g => g[1]);
+  const on = new Set([...(x.cols || EXP_DEFAULT), ...FIXED_KEYS, ...(x.mode === 'compare' ? COMPARE_COLS : [])]);
+  const cols = flat.filter(c => on.has(c[0]));
+  const pool = groupMembers(x.group), list = x.picked ? pool.filter(s => x.picked[s.id]) : pool;
   return {cols, list};
 }
 function vExport(){
-  const x = S.ui.exp, all = expColumns(), on = new Set(x.cols || EXP_DEFAULT);
-  FIXED_YEARS.forEach(y => on.add('y'+y));
-  const pool = groupMembers(x.group);
-  const q = normName(x.q), shown = q ? pool.filter(s => normName(s.name).includes(q)) : pool;
+  const x = S.ui.exp, groups = expColumns(), on = new Set([...(x.cols || EXP_DEFAULT), ...FIXED_KEYS, ...(x.mode === 'compare' ? COMPARE_COLS : [])]);
+  const pool = groupMembers(x.group), q = normName(x.q), shown = q ? pool.filter(s => normName(s.name).includes(q)) : pool;
   const {cols, list} = expRows();
-  return `<div class="head"><div><h1>ייצוא דוחות</h1><p>בחרו תלמידים ועמודות, בדקו בתצוגה המקדימה והורידו קובץ</p></div>
+  const modes = [['current','דוח נוכחי'],['compare','דוח השוואתי (מול הדוח הקודם)'],['all','ייצוא מאוחד של כל הדוחות']];
+  return `<div class="head"><div><h1>ייצוא דוחות</h1><p>בחרו סוג דוח, תלמידים ועמודות, בדקו בתצוגה המקדימה והורידו</p></div>
     <div class="row"><button class="btn" data-act="exp-dl" data-f="csv" ${list.length?'':'disabled'}>הורדת CSV</button><button class="btn pri" data-act="exp-dl" data-f="xlsx" ${list.length?'':'disabled'}>הורדת Excel</button></div></div>
+  <div class="chips">${modes.map(([k,l]) => `<button class="chip" data-act="exp-mode" data-v="${k}" aria-pressed="${x.mode===k}">${l}</button>`).join('')}</div>
   <div class="grid g2">
     <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>1. תלמידים</h2>
       <div class="row">${groupSelect('exp-group', x.group)}<input type="search" id="exp-q" data-in="exp-q" placeholder="חיפוש" value="${esc(x.q)}"></div>
       <div class="row small"><button class="btn sm" data-act="exp-all">בחירת כולם</button><button class="btn sm" data-act="exp-none">ניקוי</button><span class="muted">${list.length} מתוך ${pool.length} נבחרו</span></div>
       <div class="list-box">${shown.map(s => `<div><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-act="exp-pick" data-id="${s.id}" ${!x.picked || x.picked[s.id] ? 'checked' : ''}>${esc(s.name)}</label><span class="small muted">${esc(s.cls)}</span></div>`).join('') || '<div class="muted">אין תלמידים</div>'}</div></div>
     <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>2. עמודות</h2>
-      <div class="checks">${all.map(([k,l]) => { const fixed = FIXED_YEARS.map(y=>'y'+y).includes(k); return `<label><input type="checkbox" data-act="exp-col" data-k="${k}" ${on.has(k)?'checked':''} ${fixed?'disabled':''}>${esc(l)}${fixed?' <span class="small muted">(קבועה)</span>':''}</label>`; }).join('')}</div>
-      <p class="small muted" style="margin:0">עמודות השנים 2024–2026 נכללות תמיד. תעודת זהות אינה נכללת בייצוא.</p></div>
+      ${x.mode === 'all' ? '<p class="muted" style="margin:0">בייצוא המאוחד כל דוח שהועלה הוא שורה לכל תלמיד: תאריך הדיווח, הקובץ, שנת הלימוד, כיתה, מסלול, מקומות ושעות מדווחות, מאושרות, ממתינות ונדחות.</p>' :
+      `<div class="checks">${groups.map(([gl, cs]) => `<h3>${esc(gl)}</h3>` + cs.map(([k,l]) => { const fixed = FIXED_KEYS.includes(k) || (x.mode === 'compare' && COMPARE_COLS.includes(k)); return `<label><input type="checkbox" data-act="exp-col" data-k="${k}" ${on.has(k)?'checked':''} ${fixed?'disabled':''}>${esc(l)}</label>`; }).join('')).join('')}</div>
+      <p class="small muted" style="margin:0">עמודות השנים 2024–2026 (שעות, חסרות לחובה וחסרות להצטיינות) נכללות תמיד. כל שנה לועזית מייצגת את שנת הלימוד שמסתיימת בה. תעודת זהות אינה נכללת.</p>`}</div>
   </div>
-  <div class="panel"><h2>3. תצוגה מקדימה ${list.length > 30 ? `<span class="small muted">(30 מתוך ${list.length})</span>` : ''}</h2>
-    ${list.length ? `<div class="tbl-wrap"><table><thead><tr>${cols.map(c => `<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>${list.slice(0,30).map(s => `<tr>${cols.map(c => { const v = c[2](s); return `<td${typeof v === 'number' ? ' class="n"' : ''}>${esc(typeof v === 'number' ? fmt(v) : v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="muted">לא נבחרו תלמידים.</p>'}</div>`;
+  <div class="panel"><h2>3. תצוגה מקדימה ${list.length > 30 && x.mode !== 'all' ? `<span class="small muted">(30 מתוך ${list.length})</span>` : ''}</h2>
+    ${x.mode === 'all' ? `<p class="muted" style="margin:0">${S.reports.length} דוחות × ${list.length} תלמידים נבחרים. הנתונים של כל הדוחות ייטענו בעת ההורדה.</p>` :
+    list.length ? `<div class="tbl-wrap"><table><thead><tr>${cols.map(c => `<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>${list.slice(0,30).map(s => `<tr>${cols.map(c => { const v = c[2](s); return `<td${typeof v === 'number' ? ' class="n"' : ''}>${esc(typeof v === 'number' ? fmt(v) : v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="muted">לא נבחרו תלמידים.</p>'}</div>`;
 }
-async function doExport(fmtType){
-  const {cols, list} = expRows();
-  const aoa = [cols.map(c => c[1]), ...list.map(s => cols.map(c => c[2](s)))];
-  const d = new Date(), stamp = `${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`;
-  const filename = `דוח שעות התנדבות ${stamp}.${fmtType}`;
+async function saveFile(aoa, base, fmtType, sheetName){
+  const d = new Date(), stamp = `${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}`;
+  const filename = `${base} ${stamp}.${fmtType}`;
   let data;
   if (fmtType === 'csv') data = '﻿' + aoa.map(r => r.map(v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }).join(',')).join('\r\n');
   else {
-    const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = cols.map(c => ({wch: Math.max(10, c[1].length + 2)}));
-    const wb = XLSX.utils.book_new(); wb.Workbook = {Views:[{RTL:true}]}; XLSX.utils.book_append_sheet(wb, ws, 'דוח');
+    const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = aoa[0].map(h => ({wch: Math.max(10, String(h).length + 2)}));
+    const wb = XLSX.utils.book_new(); wb.Workbook = {Views:[{RTL:true}]}; XLSX.utils.book_append_sheet(wb, ws, sheetName || 'דוח');
     data = new Uint8Array(XLSX.write(wb, {bookType:'xlsx', type:'array'}));
   }
   const dl = S.dl || await use('downloads');
@@ -814,46 +1098,93 @@ async function doExport(fmtType){
   try { await dl.save({filename, data}); toast('הקובץ נשמר'); }
   catch (e) { if (e?.code !== 'declined') toast(e?.code === 'rate_limited' ? 'יש כבר בקשת הורדה פתוחה. נסו שוב בעוד רגע.' : 'ההורדה נכשלה: ' + (e?.message || e?.code)); }
 }
+const tableAoa = (cols, list) => [cols.map(c => c[1]), ...list.map(s => cols.map(c => c[2](s)))];
+const ENTRY_HEAD = ['תאריך דיווח','קובץ','שנת לימוד','שם מלא','כיתה','מסלול','מקומות','שעות מדווחות','שעות מאושרות','שעות ממתינות','שעות שנדחו', ...FIXED_YEARS.map(y => `שעות ${y}`)];
+const entryRow = (r, s, e) => [fmtDate(r.uploadedAt), r.fileName, syLabel(r.schoolYear), s ? s.name : '(נמחק)', e.c || s?.cls || '', s ? TRACKS[s.track] : '', (e.pl || s?.places || []).join(', '), e.r ?? '', e.a ?? '', e.w ?? '', e.x ?? '', ...FIXED_YEARS.map(y => e.ya?.[y] ?? e.yr?.[y] ?? '')];
+async function doExport(fmtType){
+  const x = S.ui.exp, {cols, list} = expRows();
+  if (x.mode === 'all') {
+    S.ui.busy = 'טוען את כל הדוחות…'; render();
+    try { await ensureData(true); } finally { S.ui.busy = null; }
+    const ids = new Set(list.map(s => s.id)), aoa = [ENTRY_HEAD];
+    for (const r of S.reports) { const d = S.rdata[r.id] || {}; for (const [sid, e] of Object.entries(d)) if (ids.has(sid)) aoa.push(entryRow(r, S.roster[sid], e)); }
+    return saveFile(aoa, 'ייצוא מאוחד של דוחות', fmtType, 'כל הדוחות');
+  }
+  return saveFile(tableAoa(cols, list), x.mode === 'compare' ? 'דוח השוואתי' : 'דוח שעות התנדבות', fmtType);
+}
+async function downloadReport(id){
+  const r = S.reports.find(x => x.id === id); if (!r) return;
+  await loadReport(id); const d = S.rdata[id] || {};
+  const aoa = [ENTRY_HEAD, ...Object.entries(d).map(([sid, e]) => entryRow(r, S.roster[sid], e)).sort((a,b) => String(a[3]).localeCompare(String(b[3]), 'he'))];
+  return saveFile(aoa, `דוח ${fmtDate(r.uploadedAt).replace(/\//g,'-')}`, 'xlsx');
+}
 
 /* ---------- settings ---------- */
 function vPrefs(){
-  const t = S.settings.targets, th = S.settings.th, sy = S.settings.sy || currentSY();
+  const th = S.settings.th, sy = SY();
   const syOpts = []; for (let y = currentSY() - 2; y <= currentSY() + 1; y++) syOpts.push(y);
-  return `<div class="head"><div><h1>הגדרות</h1><p>יעדי שעות, ספי חריגות ושנת הלימוד הנוכחית</p></div><button class="btn pri" data-act="save-prefs">שמירת הגדרות</button></div>
-  <div class="panel"><h2>יעדי שעות מאושרות לפי שכבה</h2><div class="tbl-wrap"><table><thead><tr><th>שכבה</th><th>חובה</th><th>פוטנציאל להצטיינות</th><th>הצטיינות</th></tr></thead><tbody>
-    ${[10,11,12].map(g => `<tr><td><b>${GR[g]}</b></td>${['req','pot','exc'].map(k => `<td><input type="number" min="0" id="t-${g}-${k}" data-tg="${g}" data-k="${k}" value="${t[g][k]}"></td>`).join('')}</tr>`).join('')}
-  </tbody></table></div><p class="small muted" style="margin:8px 0 0">היעדים מחושבים מול סך השעות המאושרות של התלמיד בדוח האחרון.</p></div>
+  return `<div class="head"><div><h1>הגדרות</h1><p>יעדים, ספי חריגים, שנת לימוד, קישור למערכת מאיה וניהול נתונים</p></div><button class="btn pri" data-act="save-prefs">שמירת הגדרות</button></div>
+  <div class="panel"><h2>יעדי שעות לפי שכבה</h2><div class="tbl-wrap"><table><thead><tr><th>שכבה</th><th>חובה</th><th>הצטיינות</th><th>פוטנציאל</th></tr></thead><tbody>
+    ${[10,11,12].map(g => { const t = tgt(g); return `<tr><td><b>${GR[g]}</b></td>${['req','exc','pot'].map(k => `<td><input type="number" min="0" id="t-${g}-${k}" data-tg="${g}" data-k="${k}" value="${t[k]}"></td>`).join('')}</tr>`; }).join('')}
+  </tbody></table></div><p class="small muted" style="margin:8px 0 0">היעדים נמדדים מול השעות המאושרות שנצברו בשנת השכבה. יעד שנקבע לכיתה או לתלמיד גובר על יעד החובה של השכבה.</p></div>
   <div class="grid g2">
-    <div class="panel"><h2>ספי חריגות</h2><div class="grid g3">
-      <label class="f">קפיצת שעות (מינימום)<input type="number" min="1" id="th-jump" data-th="jump" value="${th.jump}"></label>
-      <label class="f">פער מדווחות/מאושרות<input type="number" min="1" id="th-gap" data-th="gap" value="${th.gap}"></label>
+    <div class="panel"><h2>ספי חריגים</h2><div class="grid g2">
+      <label class="f">תוספת חריגה של שעות<input type="number" min="1" id="th-jump" data-th="jump" value="${th.jump}"></label>
+      <label class="f">ירידה בשעות מאושרות<input type="number" min="0.1" step="0.1" id="th-drop" data-th="drop" value="${th.drop}"></label>
+      <label class="f">פער מדווחות מול מאושרות<input type="number" min="1" id="th-gap" data-th="gap" value="${th.gap}"></label>
       <label class="f">דוחות רצופים ללא שינוי<input type="number" min="1" id="th-streak" data-th="streak" value="${th.streak}"></label></div></div>
-    <div class="panel"><h2>שנת לימוד נוכחית</h2><select id="p-sy" data-sy="1">${syOpts.map(y => `<option value="${y}"${y===sy?' selected':''}>${syFull(y)}</option>`).join('')}</select>
-      <p class="small muted">קובעת את ברירת המחדל בייבוא ואת עמודות השנים ההיסטוריות בפירוט השכבה.</p></div>
+    <div class="panel" style="display:flex;flex-direction:column;gap:12px"><h2>כללי</h2>
+      <label class="f">שנת לימוד נוכחית<select id="p-sy">${syOpts.map(y => `<option value="${y}"${y===sy?' selected':''}>${syFull(y)}</option>`).join('')}</select></label>
+      <label class="f">קישור למערכת מאיה<input type="url" id="p-maya" dir="ltr" placeholder="https://" value="${esc(S.settings.mayaUrl || '')}"></label>
+      <p class="small muted" style="margin:0">הקישור מופיע בתפריט הניווט ונפתח בלשונית חדשה. יש להזין כתובת שמתחילה ב־https.</p></div>
   </div>
-  <div class="panel"><h2>הרשאות</h2><p style="margin:0">כל הנתונים נגישים רק לבעלי המערכת ולמנהלים עם הרשאת עריכה (Editor). צופים אחרים רואים מסך חסום ואינם יכולים לקרוא או לשנות נתונים. כדי להוסיף מנהל/ת, שתפו את המערכת בהרשאת Editor.</p></div>`;
+  <div class="panel"><h2>ניהול נתונים</h2><p class="muted" style="margin:0 0 12px">ניקוי לצורך התחלה מחדש. הפעולות אינן הפיכות. ייצאו קודם גיבוי מאוחד ממסך ייצוא הדוחות.</p>
+    <div class="row">${confirmBtn('wipe:reports','מחיקת כל הדוחות','wipe',`data-v="reports"`)}${confirmBtn('wipe:students','מחיקת כל התלמידים, הכיתות והרשימות','wipe',`data-v="students"`)}${confirmBtn('wipe:all','איפוס מלא','wipe',`data-v="all"`)}</div></div>
+  <div class="panel"><h2>הרשאות</h2><p style="margin:0">כל הנתונים והפעולות נגישים רק לבעלי המערכת ולמנהלים עם הרשאת עריכה (Editor). צופים אחרים רואים מסך חסום ואינם יכולים לקרוא או לשנות נתונים. כדי להוסיף מנהל/ת, שתפו את המערכת בהרשאת Editor.</p></div>`;
+}
+async function wipe(kind){
+  S.ui.busy = 'מוחק נתונים…'; render();
+  try {
+    if (kind === 'reports' || kind === 'all') { for (const r of S.reports.slice()) await P.deleteReport(r); }
+    if (kind === 'students' || kind === 'all') {
+      S.roster = {}; await P.saveRoster();
+      for (const k of Object.keys(S.classes)) await P.del('classes', k, S.classes);
+      for (const k of Object.keys(S.lists)) await P.deleteList(k);
+      S.aliases = {}; await P.saveAliases();
+    }
+    if (kind === 'all') for (const k of Object.keys(S.places)) await P.deletePlace(k);
+    toast('הנתונים נמחקו');
+  } finally { S.ui.busy = null; dirty(); }
 }
 
 /* ---------- student drawer ---------- */
 function drawer(){
   const s = S.roster[S.ui.student]; if (!s) return '';
-  const c = S.C[s.id], sy = S.settings.sy || currentSY();
+  const c = S.C[s.id], sy = SY();
   const years = []; for (let y = sy - (s.grade - 10); y <= sy; y++) years.push(y);
-  const tl = S.reports.filter(r => S.rdata[r.id]?.[s.id]).slice(-10);
-  const placeNames = [...new Set([...Object.values(S.places).map(p => p.name), ...Object.values(S.roster).map(x => x.place).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'he'));
+  const tl = S.reports.filter(r => S.rdata[r.id]?.[s.id]);
+  const placeNames = [...new Set([...Object.values(S.places).map(p => p.name), ...Object.values(S.roster).flatMap(x => x.places || [])])].sort((a,b)=>a.localeCompare(b,'he'));
+  const cl = classOf(s);
   return `<div class="drawer-bg" data-act="close-student"></div><aside class="drawer" role="dialog" aria-label="כרטיס תלמיד">
     <div class="row" style="justify-content:space-between"><h1>${esc(s.name)}</h1><button class="btn sm" data-act="close-student">סגירה</button></div>
-    <div class="row">${statusPill(c.status)}<span class="muted">${esc(s.cls)} · ${TRACKS[s.track]}</span></div>
-    <div class="kv"><div class="kpi"><span class="l">מאושרות</span><span class="v">${fmt(c.a)}</span></div><div class="kpi"><span class="l">מדווחות</span><span class="v">${fmt(c.r)}</span></div><div class="kpi"><span class="l">שינוי אחרון</span><span class="v" style="font-size:1rem;padding-top:8px">${c.e ? deltaPill(c.delta) : '—'}</span></div></div>
-    <div class="panel"><h3 style="margin-bottom:8px">פילוח שעות</h3><div class="tbl-wrap"><table><thead><tr><th>שנה עברית</th><th class="n">שעות</th><th>שנה לועזית</th><th class="n">שעות</th></tr></thead><tbody>
-      ${Array.from({length: Math.max(years.length, FIXED_YEARS.length)}, (_, i) => `<tr><td>${years[i] ? `${syLabel(years[i])} · ${GR[gradeInYear(s, years[i])]}` : ''}</td><td class="n">${years[i] ? fmt(syHours(s, years[i])) : ''}</td><td>${FIXED_YEARS[i] || ''}</td><td class="n">${FIXED_YEARS[i] ? fmt(yearHours(s, FIXED_YEARS[i])) : ''}</td></tr>`).join('')}
-    </tbody></table></div><p class="small muted" style="margin:6px 0 0">שעות לפי שכבה: ${[10,11,12].filter(g => g <= s.grade).map(g => `${GR[g]} ${fmt(gradeHours(s, g))}`).join(' · ')}</p></div>
-    <div class="panel"><h3 style="margin-bottom:8px">דוחות אחרונים</h3>${tl.length ? `<div class="tbl-wrap"><table><thead><tr><th>תאריך דיווח</th><th class="n">מדווחות</th><th class="n">מאושרות</th></tr></thead><tbody>${tl.slice().reverse().map(r => { const e = S.rdata[r.id][s.id]; return `<tr><td class="num">${fmtDate(r.uploadedAt)}</td><td class="n">${fmt(e.r)}</td><td class="n">${fmt(e.a)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">אין דיווחים</p>'}</div>
+    <div class="row">${statusPill(c.status)}<span class="muted">${esc(s.cls)} · ${TRACKS[s.track]}${cl?.mmatz ? ` · ממ״צ ${esc(cl.mmatz)}` : ''} · דיווח אחרון ${fmtDate(c.lastAt)}</span></div>
+    <div class="kv"><div class="kpi"><span class="l">מאושרות</span><span class="v">${fmt(c.a)}</span></div><div class="kpi"><span class="l">מדווחות</span><span class="v">${fmt(c.r)}</span></div>
+      <div class="kpi"><span class="l">ממתינות</span><span class="v">${fmt(c.w)}</span></div><div class="kpi"><span class="l">נדחו</span><span class="v">${fmt(c.x)}</span></div>
+      <div class="kpi"><span class="l">שינוי אחרון</span><span class="v" style="font-size:1rem;padding-top:8px">${deltaPill(c) || '—'}</span></div>
+      <div class="kpi"><span class="l">רצף ללא שינוי</span><span class="v">${c.streak}</span></div></div>
+    <div class="panel"><h3 style="margin-bottom:8px">שעות לפי שנת לימוד</h3><div class="tbl-wrap"><table><thead><tr><th>שנה עברית</th><th>שנה לועזית</th><th>שכבה</th><th class="n">שעות</th><th class="n">חסרות לחובה</th><th class="n">חסרות להצטיינות</th></tr></thead><tbody>
+      ${years.map(y => { const g = gradeInYear(s, y), h = hoursForSY(s, y), m = missFor(s, g, h); return `<tr><td>${syLabel(y)}</td><td>${y+1}</td><td>${GR[g]}</td><td class="n"><b>${fmt(h)}</b></td><td class="n">${h == null ? '—' : fmt(m.req)}</td><td class="n">${h == null ? '—' : fmt(m.exc)}</td></tr>`; }).join('')}
+    </tbody></table></div><p class="small muted" style="margin:6px 0 0">יעד חובה אישי: ${fmt(c.req)} שעות בשנת השכבה הנוכחית</p></div>
+    <div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>היסטוריית דיווחים (${tl.length})</h3>${S.allLoaded ? '' : '<button class="btn sm" data-act="load-all">טעינת כל ההיסטוריה</button>'}</div>
+      ${tl.length ? `<div class="tbl-wrap tall"><table><thead><tr><th>תאריך דיווח</th><th>כיתה</th><th>מקומות</th><th class="n">מדווחות</th><th class="n">מאושרות</th><th class="n">ממתינות</th><th class="n">נדחו</th></tr></thead><tbody>${tl.slice().reverse().map(r => { const e = S.rdata[r.id][s.id]; return `<tr><td class="num">${fmtDate(r.uploadedAt)}</td><td>${esc(e.c || '')}</td><td class="wrap">${esc((e.pl || []).join(', '))}</td><td class="n">${fmt(e.r)}</td><td class="n">${fmt(e.a)}</td><td class="n">${fmt(e.w)}</td><td class="n">${fmt(e.x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">אין דיווחים</p>'}</div>
     <div class="panel grid g2"><h3 style="grid-column:1/-1">פרטים</h3>
-      <label class="f">שם<input type="text" id="st-name" value="${esc(s.name)}"></label>
+      <label class="f">שם פרטי<input type="text" id="st-first" value="${esc(s.first||'')}"></label>
+      <label class="f">שם משפחה<input type="text" id="st-last" value="${esc(s.last||'')}"></label>
+      <label class="f" style="grid-column:1/-1">שם מלא (משמש להתאמה בין דוחות)<input type="text" id="st-name" value="${esc(s.name)}"></label>
       <label class="f">כיתה<input type="text" id="st-cls" value="${esc(s.cls)}" placeholder="לדוגמה י״א 2"></label>
       <label class="f">מסלול<select id="st-track">${Object.entries(TRACKS).map(([k,v]) => `<option value="${k}"${s.track===k?' selected':''}>${v}</option>`).join('')}</select></label>
-      <label class="f">מקום התנדבות<input type="text" id="st-place" list="pl-list" value="${esc(s.place||'')}"><datalist id="pl-list">${placeNames.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
+      <label class="f">יעד שעות אישי<input type="number" min="0" id="st-target" value="${esc(s.target ?? '')}" placeholder="${effReq({...s, target:null})}"></label>
+      <label class="f">מקומות התנדבות (מופרדים בפסיק)<input type="text" id="st-places" list="pl-list" value="${esc(placesText(s))}"><datalist id="pl-list">${placeNames.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
       <label class="f" style="grid-column:1/-1">הערות<input type="text" id="st-note" value="${esc(s.note||'')}"></label>
       <div class="row" style="grid-column:1/-1;justify-content:space-between"><button class="btn pri" data-act="save-student">שמירת פרטים</button>${confirmBtn('st:'+s.id,'מחיקת תלמיד','del-student')}</div>
     </div></aside>`;
@@ -862,35 +1193,47 @@ function drawer(){
 /* ================= actions ================= */
 const A = {
   arm: t => { S.ui.confirm = t.dataset.key; render(); clearTimeout(A.armT); A.armT = setTimeout(() => { S.ui.confirm = null; render(); }, 5000); },
-  demo: () => { loadDemo(); },
-  'exit-demo': () => { location.reload(); },
+  demo: () => loadDemo(),
+  'exit-demo': () => location.reload(),
   'open-student': t => { S.ui.student = t.dataset.id; S.ui.confirm = null; render(); },
   'close-student': () => { S.ui.student = null; render(); },
+  'load-all': async () => { S.ui.busy = 'טוען היסטוריה…'; render(); try { await ensureData(true); } finally { S.ui.busy = null; dirty(); } },
   sort: t => { const k = t.dataset.k; if (S.ui.sort === k) S.ui.dir *= -1; else { S.ui.sort = k; S.ui.dir = k === 'name' || k === 'cls' ? 1 : -1; } render(); },
-  cls: t => { S.ui.cls = t.dataset.v; render(); },
+  cls: t => { S.ui.cls = t.dataset.v; S.ui.classEdit = null; render(); },
+  'goto-class': t => { S.ui.cls = t.dataset.v; S.ui.classEdit = null; location.hash = t.getAttribute('href'); render(); },
+  'edit-class': t => { const label = t.dataset.v, key = classKey(label); S.ui.classEdit = {key, label, grade: +t.dataset.g, target:'', mmatz:'', phone:'', email:'', ...clone(S.classes[key] || {})}; render(); },
+  'cancel-class': () => { S.ui.classEdit = null; render(); },
+  'save-class': async () => { const c = S.ui.classEdit; c.target = c.target === '' || c.target == null ? '' : Math.max(0, toNum(c.target)); await P.saveClass(c); S.ui.classEdit = null; toast('פרטי הכיתה נשמרו'); dirty(); },
   sel: t => { S.ui.sel[t.dataset.id] = t.checked; render(); },
   'sel-all': t => { document.querySelectorAll('[data-act="sel"]').forEach(c => S.ui.sel[c.dataset.id] = t.checked); render(); },
   'clear-sel': () => { S.ui.sel = {}; render(); },
   'save-sel-list': async () => { const ids = Object.keys(S.ui.sel).filter(k => S.ui.sel[k]); const name = document.getElementById('list-name').value.trim() || `רשימה ${fmtDate(Date.now())}`; await P.saveList({id: uid('l'), name, ids, created: Date.now()}); S.ui.sel = {}; toast(`הרשימה "${name}" נשמרה`); dirty(); },
+  'trk-tab': t => { S.ui.trkTab = t.dataset.v; render(); },
   trk: t => { S.ui.trkFilter = t.dataset.v; render(); },
   anom: t => { S.ui.anom = t.dataset.v; render(); },
-  excg: t => { S.ui.excGrade = +t.dataset.v; render(); },
-  excf: t => { S.ui.excFilter = S.ui.excFilter === t.dataset.v ? '' : t.dataset.v; render(); },
+  excg: t => { S.ui.excGrade = t.dataset.v; render(); },
+  'exc-all': t => { S.ui.excAll = t.checked; render(); },
+  'exc-dl': t => { const cols = expColumns().flatMap(g => g[1]).filter(c => ['name','grade','cls','track','hy','app','missReq','missExc','status', ...FIXED_KEYS].includes(c[0])); return saveFile(tableAoa(cols, excList()), 'פוטנציאל להצטיינות', t.dataset.f); },
   'imp-cancel': () => { S.ui.imp = null; S.ui.impMsg = null; render(); },
   'imp-go': () => commitImport(),
+  'imp-row': t => { const ri = +t.dataset.ri; t.checked ? S.ui.imp.excluded.delete(ri) : S.ui.imp.excluded.add(ri); render(); },
+  'imp-all': t => { const imp = S.ui.imp; if (t.checked) imp.excluded.clear(); else parseRows(imp).forEach(r => imp.excluded.add(r.ri)); render(); },
+  'imp-fuzzy': t => { S.ui.imp.fz[+t.dataset.ri] = t.checked; render(); },
   'del-report': async t => { const m = S.reports.find(r => r.id === t.dataset.id); S.ui.confirm = null; if (m) { await P.deleteReport(m); toast('הדוח נמחק'); dirty(); } },
+  'dl-report': t => downloadReport(t.dataset.id),
   'new-place': () => { S.ui.placeEdit = {id: uid('p'), name:'', address:'', contact:'', phone:'', notes:''}; render(); },
   'adopt-place': t => { S.ui.placeEdit = {id: uid('p'), name: t.dataset.v, address:'', contact:'', phone:'', notes:''}; render(); },
-  'edit-place': t => { S.ui.placeEdit = {...S.places[t.dataset.id]}; render(); },
+  'edit-place': t => { S.ui.placeEdit = clone(S.places[t.dataset.id]); render(); },
   'cancel-place': () => { S.ui.placeEdit = null; render(); },
   'save-place': async () => {
     const p = S.ui.placeEdit; p.name = p.name.trim(); if (!p.name) return toast('יש להזין שם למקום');
     const old = S.places[p.id];
-    if (old && old.name !== p.name) { Object.values(S.roster).forEach(s => { if (s.place === old.name) s.place = p.name; }); await P.saveRoster(); }
+    if (old && old.name !== p.name) { Object.values(S.roster).forEach(s => { if ((s.places || []).includes(old.name)) s.places = s.places.map(x => x === old.name ? p.name : x); }); await P.saveRoster(); }
     await P.savePlace(p); S.ui.placeEdit = null; toast('המקום נשמר'); dirty();
   },
   'del-place': async t => { S.ui.confirm = null; await P.deletePlace(t.dataset.id); toast('המקום נמחק מהרשימה'); dirty(); },
   'pick-place': t => { S.ui.place = S.ui.place === t.dataset.v ? null : t.dataset.v; render(); },
+  'cmp-tab': t => { S.ui.cmpTab = t.dataset.v; if (t.dataset.v === 'dups' && !S.allLoaded) A['load-all'](); render(); },
   'cmp-clear': () => { S.ui.cmp.names = null; S.ui.cmp.fileName = ''; render(); },
   'cmp-save': async () => {
     const c = S.ui.cmp, names = c.names || c.text.split(/\n|,|;/).map(s => s.trim()).filter(Boolean);
@@ -900,23 +1243,33 @@ const A = {
     await P.saveList({id: uid('l'), name, ids, created: Date.now()}); toast(`הרשימה "${name}" נשמרה`); dirty();
   },
   'del-list': async t => { S.ui.confirm = null; await P.deleteList(t.dataset.id); toast('הרשימה נמחקה'); dirty(); },
+  merge: t => mergeStudents(t.dataset.keep, [t.dataset.drop]),
+  'merge-group': t => mergeStudents(t.dataset.keep, t.dataset.ids.split(',')),
+  'exp-mode': t => { S.ui.exp.mode = t.dataset.v; render(); },
   'exp-pick': t => { const x = S.ui.exp; if (!x.picked) { x.picked = {}; groupMembers(x.group).forEach(s => x.picked[s.id] = true); } x.picked[t.dataset.id] = t.checked; render(); },
   'exp-all': () => { S.ui.exp.picked = null; render(); },
   'exp-none': () => { S.ui.exp.picked = {}; render(); },
-  'exp-col': t => { const x = S.ui.exp; const set = new Set(x.cols || EXP_DEFAULT); t.checked ? set.add(t.dataset.k) : set.delete(t.dataset.k); x.cols = [...set]; render(); },
+  'exp-col': t => { const x = S.ui.exp, set = new Set(x.cols || EXP_DEFAULT); t.checked ? set.add(t.dataset.k) : set.delete(t.dataset.k); x.cols = [...set]; render(); },
   'exp-dl': t => doExport(t.dataset.f),
   'save-prefs': async () => {
-    document.querySelectorAll('[data-tg]').forEach(i => S.settings.targets[i.dataset.tg][i.dataset.k] = Math.max(0, toNum(i.value)));
-    document.querySelectorAll('[data-th]').forEach(i => S.settings.th[i.dataset.th] = Math.max(1, toNum(i.value)));
-    const sy = document.getElementById('p-sy'); if (sy) S.settings.sy = +sy.value;
-    await P.saveSettings(); toast('ההגדרות נשמרו'); dirty();
+    const st = clone(S.settings);
+    document.querySelectorAll('[data-tg]').forEach(i => { (st.targets[i.dataset.tg] ||= {})[i.dataset.k] = Math.max(0, toNum(i.value)); });
+    document.querySelectorAll('[data-th]').forEach(i => st.th[i.dataset.th] = Math.max(0.1, toNum(i.value)));
+    st.sy = +document.getElementById('p-sy').value;
+    const mu = document.getElementById('p-maya').value.trim();
+    if (mu && !safeUrl(mu)) return toast('קישור מאיה צריך להתחיל ב־https://');
+    st.mayaUrl = mu;
+    S.settings = st; await P.saveSettings(); await ensureData(); toast('ההגדרות נשמרו'); dirty();
   },
+  wipe: t => { S.ui.confirm = null; return wipe(t.dataset.v); },
   'save-student': async () => {
     const s = S.roster[S.ui.student]; if (!s) return;
     const v = id => document.getElementById(id).value.trim();
-    const name = v('st-name'); if (name) s.name = name;
+    s.first = v('st-first'); s.last = v('st-last');
+    s.name = v('st-name') || [s.first, s.last].filter(Boolean).join(' ') || s.name;
     const pc = parseClass(v('st-cls')); if (pc) { s.cls = pc.label; s.grade = pc.grade; } else if (v('st-cls')) s.cls = v('st-cls');
-    s.track = v('st-track'); s.place = v('st-place'); s.note = v('st-note');
+    s.track = v('st-track'); s.places = splitPlaces(v('st-places')); s.note = v('st-note');
+    s.target = v('st-target') === '' ? null : Math.max(0, toNum(v('st-target')));
     await P.saveRoster(); toast('הפרטים נשמרו'); dirty();
   },
   'del-student': async () => { const id = S.ui.student; delete S.roster[id]; S.ui.student = null; S.ui.confirm = null; await P.saveRoster(); toast('התלמיד/ה נמחק/ה'); dirty(); }
@@ -925,7 +1278,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
   const fn = A[t.dataset.act]; if (!fn) return;
   if (t.tagName !== 'INPUT') e.preventDefault();
-  Promise.resolve(fn(t, e)).catch(err => toast(err?.code === 'quota_exceeded' ? 'מאגר הנתונים מלא. מחקו דוחות ישנים.' : 'הפעולה נכשלה: ' + (err?.message || err?.code || err)));
+  Promise.resolve(fn(t, e)).catch(err => { S.ui.busy = null; toast(err?.code === 'quota_exceeded' ? 'מאגר הנתונים מלא. מחקו דוחות ישנים.' : 'הפעולה נכשלה: ' + (err?.message || err?.code || err)); });
 });
 document.addEventListener('input', e => {
   const t = e.target, u = S.ui;
@@ -933,6 +1286,7 @@ document.addEventListener('input', e => {
   else if (t.dataset.in === 'exp-q') { u.exp.q = t.value; render(); }
   else if (t.dataset.cmp === 'text') { u.cmp.text = t.value; clearTimeout(A.cmpT); A.cmpT = setTimeout(render, 350); }
   else if (t.dataset.pl && u.placeEdit) u.placeEdit[t.dataset.pl] = t.value;
+  else if (t.dataset.ce && u.classEdit) u.classEdit[t.dataset.ce] = t.value;
 });
 document.addEventListener('change', async e => {
   const t = e.target, u = S.ui, k = t.dataset.ch;
@@ -945,11 +1299,14 @@ document.addEventListener('change', async e => {
   if (!k) return;
   if (k === 'track') u.track = t.value;
   else if (k === 'trkGrade') u.trkGrade = t.value;
+  else if (k === 'excTrack') u.excTrack = t.value;
   else if (k === 'cmp-group') u.cmp.group = t.value;
+  else if (k === 'cmp-a') u.cmpA = t.value;
+  else if (k === 'cmp-b') u.cmpB = t.value;
   else if (k === 'exp-group') { u.exp.group = t.value; u.exp.picked = null; }
   else if (k === 'imp-sy') u.imp.sy = +t.value;
   else if (k === 'imp-sheet') { u.imp.sheet = t.value; analyzeSheet(u.imp); }
-  else if (k === 'imp-hr') { const r = Math.max(1, +t.value) - 1; const imp = u.imp; const saved = imp.headerRow; analyzeSheet(imp); if (r !== imp.headerRow) { imp.headerRow = Math.min(r, imp.grid.length - 1); imp.labels = imp.grid[imp.headerRow].map(v => String(v ?? '').trim()); imp.map = imp.labels.map(classifyHeader).map(x => x === 'hours' ? 'app' : x); imp.err = null; } }
+  else if (k === 'imp-hr') { setHeaderRow(u.imp, Math.max(1, +t.value) - 1); u.imp.err = null; u.imp.excluded.clear(); }
   else if (k === 'map') u.imp.map[+t.dataset.i] = t.value;
   render();
 });
@@ -964,37 +1321,44 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.ui.stude
 
 /* ================= demo data (not saved) ================= */
 function loadDemo(){
-  S.demo = true; S.phase = 'app';
-  S.roster = {}; S.reports = []; S.rdata = {}; S.places = {}; S.lists = {};
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const F = ['נועה','יעל','מאיה','תמר','שירה','אורי','איתי','יונתן','דניאל','עומר','רוני','ליאור','נגה','אדם','הילה','עידו','מיכל','גיא','שקד','אביגיל','אריאל','טל','רועי','אלה'];
-  const Ls = ['כהן','לוי','מזרחי','פרץ','ביטון','אברהם','פרידמן','שפירא','דהן','אזולאי','גולן','רוזן','חדד','סויסה','בן דוד','קפלן','אוחיון','ברק'];
+  S.demo = true; S.phase = 'app'; S.allLoaded = true;
+  S.roster = {}; S.reports = []; S.rdata = {}; S.places = {}; S.lists = {}; S.classes = {}; S.aliases = {};
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
+  const F = ['נועה','יעל','מאיה','תמר','שירה','אורי','איתי','יונתן','דניאל','עומר','רוני','ליאור','נגה','אדם','הילה','עידו','מיכל','גיא','שקד','אביגיל','אריאל','טל','רועי','אלה','נדב','הדר','עמית','ליה'];
+  const Ls = ['כהן','לוי','מזרחי','פרץ','ביטון','אברהם','פרידמן','שפירא','דהן','אזולאי','גולן','רוזן','חדד','סויסה','בן דוד','קפלן','אוחיון','ברק','וייס','נחום'];
   const places = ['מד״א תחנת העיר','בית אבות נווה','ספריית העירייה','עמותת לתת','מרכז יום לקשיש','צער בעלי חיים','בית ספר יסודי אלון','מועדונית הנוער'];
+  const mm = ['רונית אלמוג','יוסי בר','שרון עדן','מירב קורן','אבי שלום','דנה פז','גלית חן','אלון מור','ענת רז'];
   places.forEach((n, i) => S.places['p'+i] = {id:'p'+i, name:n, address:'', contact:'', phone:'', notes:''});
-  const sy = currentSY(); let n = 0;
-  for (const g of [10,11,12]) for (let c = 1; c <= 3; c++) for (let k = 0; k < 9; k++) {
-    const f = F[Math.floor(rnd()*F.length)], l = Ls[Math.floor(rnd()*Ls.length)];
-    const id = 'd' + (n++); const tr = rnd();
-    S.roster[id] = {id, name: f + ' ' + l, first: f, last: l, cls: GR[g] + ' ' + c, grade: g, track: tr < .15 ? 'mabar' : tr < .25 ? 'special' : 'regular', place: places[Math.floor(rnd()*places.length)], note:'', ck:'c0'};
+  const sy = currentSY(); let n = 0, mi = 0; const usedN = new Set();
+  for (const g of [10,11,12]) for (let c = 1; c <= 3; c++) {
+    const label = GR[g] + ' ' + c; S.classes[classKey(label)] = {key: classKey(label), label, grade: g, target:'', mmatz: mm[mi++ % mm.length], phone: '050-0000000', email:''};
+    for (let k = 0; k < 9; k++) {
+      let f, l; do { f = pick(F); l = pick(Ls); } while (usedN.has(f + l)); usedN.add(f + l);
+      const id = 'd' + (n++), tr = rnd();
+      S.roster[id] = {id, name: f + ' ' + l, first: f, last: l, cls: label, grade: g, track: tr < .15 ? 'mabar' : tr < .25 ? 'special' : 'regular', places: rnd() < .2 ? [pick(places), pick(places)] : [pick(places)], target: null, note:'', ck:'c0', created: Date.now() - 90*864e5};
+    }
   }
+  const dupSrc = Object.values(S.roster)[4];
+  S.roster.ddup = {...clone(dupSrc), id:'ddup', name: dupSrc.last + ' ' + dupSrc.first, created: Date.now() - 7*864e5};
   const base = {}; Object.values(S.roster).forEach(s => {
-    const prev = {}; for (let g = 10; g < s.grade; g++) prev[g] = Math.round(15 + rnd()*45);
-    base[s.id] = {prev, cur: Math.round(rnd()*20), rep: 0};
+    const prev = {}; for (let g = 10; g < s.grade; g++) prev[g] = Math.round(g === 10 ? 40 + rnd()*35 : 15 + rnd()*30);
+    base[s.id] = {prev, cur: Math.round(rnd()*25)};
   });
-  const now = Date.now();
-  for (let w = 5; w >= 0; w--) {
+  const now = Date.now(), weeks = 12;
+  for (let w = weeks - 1; w >= 0; w--) {
     const id = 'dr' + w, entries = {}; let tA = 0;
     Object.values(S.roster).forEach(s => {
+      if (s.id === 'ddup' && w > 0) return;
+      if (s.id === dupSrc.id && w === 0) return;
       const b = base[s.id], roll = rnd();
-      if (w < 5) { if (roll < .55) b.cur += Math.round(rnd()*6); else if (roll < .58) b.cur += 28; else if (roll < .6 && b.cur > 4) b.cur -= 3; }
-      b.rep = b.cur + (rnd() < .2 ? Math.round(5 + rnd()*20) : Math.round(rnd()*3));
-      const g = {...b.prev, [s.grade]: b.cur}; const a = round(Object.values(g).reduce((x,y)=>x+y,0));
-      const ya = {}; FIXED_YEARS.forEach(y => ya[y] = 0);
-      Object.entries(g).forEach(([gr, h]) => { const yS = sy - (s.grade - gr); ya[yS] = (ya[yS]||0) + h*0.35; ya[yS+1] = (ya[yS+1]||0) + h*0.65; });
-      FIXED_YEARS.forEach(y => ya[y] = round(ya[y] || 0)); Object.keys(ya).forEach(y => { if (!FIXED_YEARS.includes(+y)) delete ya[y]; });
-      entries[s.id] = {a, r: round(a + b.rep - b.cur), g, ya, gr: s.grade}; tA += a;
+      if (w < weeks - 1) { if (roll < .45) b.cur += Math.round(1 + rnd()*5); else if (roll < .48) b.cur += 24; else if (roll < .5 && b.cur > 4) b.cur -= 3; }
+      const g = {...b.prev, [s.grade]: b.cur}, a = round(Object.values(g).reduce((x,y)=>x+y,0));
+      const pend = rnd() < .25 ? Math.round(4 + rnd()*14) : 0, rej = rnd() < .1 ? Math.round(1 + rnd()*4) : 0;
+      const ya = {}; Object.entries(g).forEach(([gr, h]) => { const yEnd = sy - (s.grade - gr) + 1; if (FIXED_YEARS.includes(yEnd)) ya[yEnd] = h; });
+      FIXED_YEARS.forEach(y => { if (ya[y] == null) ya[y] = 0; });
+      entries[s.id] = {a, r: round(a + pend + rej), w: pend, x: rej, g, ya, gr: s.grade, c: s.cls, pl: s.places}; tA += a;
     });
-    const meta = {id, uploadedAt: now - w*7*864e5, fileName: `דוח שעות שבועי ${w ? 'שבוע ' + (6-w) : 'אחרון'}.xlsx`, hash: 'demo'+w, schoolYear: sy, count: Object.keys(entries).length, totals:{a: round(tA)}};
+    const meta = {id, uploadedAt: now - w*7*864e5, fileName: `דוח מאיה ${fmtDate(now - w*7*864e5)}.xlsx`, hash: 'demo'+w, schoolYear: sy, count: Object.keys(entries).length, totals:{a: round(tA)}};
     S.reports.push(meta); S.rdata[id] = entries;
   }
   dirty();
@@ -1005,31 +1369,34 @@ function loadDemo(){
   render();
   const slowT = setTimeout(() => { S.slow = true; render(); }, 10000);
   const [db, user] = await Promise.all([use('db'), use('user')]);
-  S.dl = null; use('downloads').then(d => S.dl = d);
+  use('downloads').then(d => S.dl = d);
   if (!db) { clearTimeout(slowT); S.phase = 'nodb'; return render(); }
   let admin = null;
   if (user) { try { admin = await user.canEdit(); } catch (e) { admin = null; } }
   if (admin === false) { clearTimeout(slowT); S.phase = 'locked'; return render(); }
   S.db = db;
-  const loaded = new Set(), need = ['roster','reports','places','lists','settings'];
+  const loaded = new Set(), need = ['roster','reports','places','lists','classes','settings','aliases'];
   const done = k => { loaded.add(k); if (need.every(x => loaded.has(x)) && S.phase === 'loading') { clearTimeout(slowT); S.phase = 'app'; } if (!S.demo) dirty(); };
-  const fail = k => e => { if (k === 'roster' && e?.code === 'invalid_argument') { S.phase = 'locked'; return render(); } done(k); };
+  const fail = k => () => done(k);
   db.collection(`${ROOT}/roster`).onSnapshot(snap => {
     if (S.demo) return; const r = {};
-    snap.docs.forEach(d => { const b = d.data(); S.chunkJson[d.id] = JSON.stringify(b); Object.assign(r, JSON.parse(JSON.stringify(b.students || {}))); });
+    snap.docs.forEach(d => { const b = d.data(); S.chunkJson[d.id] = JSON.stringify(b); Object.assign(r, clone(b.students || {})); });
+    Object.values(r).forEach(s => { if (!Array.isArray(s.places)) s.places = s.place ? [s.place] : []; delete s.place; });
     S.roster = r; done('roster');
   }, fail('roster'));
   db.collection(`${ROOT}/reports`).onSnapshot(snap => {
     if (S.demo) return;
-    S.reports = snap.docs.map(d => ({...d.data()})).sort((a,b) => a.uploadedAt - b.uploadedAt);
+    S.reports = snap.docs.map(d => clone(d.data())).sort((a,b) => a.uploadedAt - b.uploadedAt);
     const ids = new Set(S.reports.map(r => r.id)); Object.keys(S.rdata).forEach(k => { if (!ids.has(k)) delete S.rdata[k]; });
+    S.allLoaded = S.reports.every(r => S.rdata[r.id]);
     ensureData().then(() => done('reports'), () => done('reports'));
   }, fail('reports'));
-  db.collection(`${ROOT}/places`).onSnapshot(snap => { if (S.demo) return; const p = {}; snap.docs.forEach(d => p[d.id] = JSON.parse(JSON.stringify(d.data()))); S.places = p; done('places'); }, fail('places'));
-  db.collection(`${ROOT}/lists`).onSnapshot(snap => { if (S.demo) return; const l = {}; snap.docs.forEach(d => l[d.id] = JSON.parse(JSON.stringify(d.data()))); S.lists = l; done('lists'); }, fail('lists'));
+  const coll = (name, store) => db.collection(`${ROOT}/${name}`).onSnapshot(snap => { if (S.demo) return; const o = {}; snap.docs.forEach(d => o[d.id] = clone(d.data())); S[store] = o; done(name); }, fail(name));
+  coll('places', 'places'); coll('lists', 'lists'); coll('classes', 'classes');
+  db.doc('school/aliases').onSnapshot(snap => { if (S.demo) return; S.aliases = snap.exists ? clone(snap.data().map || {}) : {}; Object.values(S.rdata).forEach(applyAliases); done('aliases'); }, fail('aliases'));
   db.doc('school/settings').onSnapshot(snap => {
     if (S.demo) return;
-    if (snap.exists) { const d = JSON.parse(JSON.stringify(snap.data())); S.settings = {targets: {...JSON.parse(JSON.stringify(DEFAULT_SETTINGS.targets)), ...(d.targets||{})}, th: {...DEFAULT_SETTINGS.th, ...(d.th||{})}, sy: d.sy}; }
+    if (snap.exists) { const d = clone(snap.data()); S.settings = {targets: {...clone(DEFAULT_SETTINGS.targets), ...(d.targets||{})}, th: {...DEFAULT_SETTINGS.th, ...(d.th||{})}, sy: d.sy, mayaUrl: d.mayaUrl || ''}; }
     done('settings');
   }, fail('settings'));
 })();
