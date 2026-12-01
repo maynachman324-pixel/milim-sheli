@@ -3,6 +3,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Heebo:wght@400;500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <style>
 /* Layout: right-hand navigation rail (RTL) beside one working column. Green for actions and progress, gold for excellence. */
 :root{
@@ -31,8 +32,8 @@ h1{font-size:1.75rem;font-weight:700} h2{font-size:1.2rem;font-weight:700} h3{fo
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .num,td.n,th.n{font-variant-numeric:tabular-nums}
-.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
-.rail{background:var(--surface);border-inline-end:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 224px;min-height:100vh}
+.rail{background:var(--surface);border-inline-start:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
 .brand{padding:0 10px 16px;display:flex;flex-direction:column;gap:2px;border-bottom:1px solid var(--line);margin-bottom:10px}
 .brand b{font-family:var(--f-head);font-size:1.25rem;color:var(--accent)}
 .brand span{color:var(--muted);font-size:.82rem}
@@ -131,15 +132,22 @@ td.wrap{white-space:normal;min-width:160px}
 .heat{display:inline-block;min-width:54px;padding:2px 6px;border-radius:6px;text-align:center}
 .dupgrp{border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
 .locked{max-width:540px;margin:12vh auto;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;padding-inline:16px}
-@media (max-width:860px){
+.navbtn{display:none}
+.mx-exc td{background:color-mix(in srgb,#4CB6DA 30%,var(--surface))} .mx-req td{background:color-mix(in srgb,#3CC84C 30%,var(--surface))} .mx-below td{background:color-mix(in srgb,#FF4248 28%,var(--surface))}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-inline-end:6px}
+.grouplist{display:flex;flex-direction:column;gap:4px;max-height:520px;overflow:auto}
+.grouplist button{display:flex;justify-content:space-between;gap:8px;text-align:start;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 10px;cursor:pointer;font-weight:600;color:var(--ink)}
+.grouplist button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.lists-layout{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:14px;align-items:start}
+details.panel>summary{cursor:pointer;font-family:var(--f-head);font-weight:700;font-size:1.1rem}
+details.panel[open]>summary{margin-bottom:12px}
+@media (max-width:900px){.lists-layout{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:680px){
   .app{grid-template-columns:minmax(0,1fr)}
-  .rail{position:sticky;top:env(safe-area-inset-top,0px);height:auto;z-index:20;border-inline-end:0;border-bottom:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}
-  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--surface)}
-  .brand{display:none}
-  .nav{flex-direction:row;overflow-x:auto;gap:4px}
-  .nav a{white-space:nowrap;padding:6px 10px}
-  .nav a.ext{margin-top:0}
-  .nav .sep{display:none}
+  .rail{position:fixed;top:0;bottom:0;left:0;width:min(270px,84vw);height:auto;z-index:40;transform:translateX(-105%);transition:transform .2s;padding-top:calc(16px + env(safe-area-inset-top,0px));padding-left:max(12px,env(safe-area-inset-left,0px));border-inline-start:0;border-inline-end:1px solid var(--line)}
+  .rail.open{transform:none}
+  .navbtn{display:inline-flex;position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px));z-index:35;box-shadow:0 2px 8px rgb(0 0 0 / .12)}
+  main{padding-top:60px}
   h1{font-size:1.45rem}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -152,12 +160,12 @@ document.documentElement.dir = 'rtl'; document.documentElement.lang = 'he';
 /* ================= constants & helpers ================= */
 const GR = {10:'י׳',11:'י״א',12:'י״ב'};
 const TRACKS = {mabar:'מב״ר', regular:'רגילה', special:'חינוך מיוחד'};
-const STATUS = {exc:'מצטיין/ת', pot:'פוטנציאל להצטיינות', req:'עומד/ת בחובה', below:'מתחת לחובה', none:'אין נתונים'};
+const STATUS = {exc:'מועמד/ת להצטיינות', pot:'פוטנציאל', req:'סיים/ה', below:'חסרות שעות', none:'אין נתונים'};
 const CHANGE = {up:'עלייה', down:'ירידה', same:'ללא שינוי', first:'דיווח ראשון'};
 const FIXED_YEARS = [2024,2025,2026];
 const MONTHS = ['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'];
 const DEFAULT_SETTINGS = {
-  targets:{10:{req:60,exc:60,pot:50},11:{req:30,exc:30,pot:20},12:{req:0,exc:60,pot:50}},
+  targets:{10:{req:60,exc:60,pot:50},11:{req:30,exc:50,pot:20},12:{req:0,exc:60,pot:50}},
   th:{jump:20,drop:1,gap:10,streak:3}, mayaUrl:'', tribuUrl:''
 };
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
@@ -219,7 +227,7 @@ function parseTrack(raw){
 const splitPlaces = v => String(v ?? '').split(/[,;\n\/|]+/).map(x => x.trim()).filter(Boolean);
 const toNum = v => { if (typeof v === 'number') return v; const n = parseFloat(String(v ?? '').replace(/[,\s]/g, '')); return isNaN(n) ? 0 : n; };
 const safeUrl = u => /^https:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
-const statusPill = st => `<span class="pill p-${st}">${STATUS[st]}</span>`;
+const statusPill = (st, c) => `<span class="pill p-${st}">${st === 'below' && c && c.missReq != null ? `חסר ${fmt(c.missReq)}` : STATUS[st]}</span>`;
 function deltaPill(c){
   if (!c || !c.e) return '';
   if (c.change === 'first') return '<span class="pill p-first">דיווח ראשון</span>';
@@ -325,11 +333,12 @@ async function ensureData(all){
 let needsCalc = true;
 const tgt = g => (S.settings.targets && S.settings.targets[g]) || DEFAULT_SETTINGS.targets[g] || DEFAULT_SETTINGS.targets[10];
 const classOf = s => S.classes[classKey(s.cls)] || null;
-function effReq(s){
+function cumReq(s){
   if (s.target != null && s.target !== '') return +s.target;
   const c = classOf(s); if (c && c.target != null && c.target !== '') return +c.target;
-  return tgt(s.grade).req;
+  let t = 0; for (let g = 10; g <= s.grade; g++) t += tgt(g).req; return t;
 }
+const effReq = cumReq;
 const gradeInYear = (s, startY) => s.grade - (SY() - startY);
 function latestEntryForYear(sid, Y){
   for (let i = S.reports.length - 1; i >= 0; i--) {
@@ -340,14 +349,15 @@ function latestEntryForYear(sid, Y){
 }
 /* hours a student earned in the school year that starts in September of startY.
    Order of sources: report year column (the year the school year ends), per-grade column, then the difference between year-end reports. */
-function hoursForSY(s, startY){
+function hoursForSY(s, startY, e = S.C[s.id]?.e, derive = true){
   const g = gradeInYear(s, startY); if (g < 10 || g > 12) return null;
-  const e = S.C[s.id]?.e, endY = startY + 1;
+  const endY = startY + 1;
   if (e) {
     if (e.ya && e.ya[endY] != null) return e.ya[endY];
     if (e.g && e.g[g] != null) return e.g[g];
     if (e.yr && e.yr[endY] != null) return e.yr[endY];
   }
+  if (!derive) return (e && g === s.grade && !e.ya && !e.g && !e.yr) ? (e.a ?? 0) : null;
   const ly = latestEntryForYear(s.id, startY); if (!ly) return null;
   const lp = latestEntryForYear(s.id, startY - 1);
   return round(ly.a - (lp ? lp.a : 0));
@@ -358,16 +368,25 @@ const yearHours = (s, Y) => hoursForSY(s, Y - 1);
 const yearGrade = (s, Y) => { const g = gradeInYear(s, Y - 1); return g >= 10 && g <= 12 ? g : null; };
 function missFor(s, g, h){
   if (g == null) return {req:null, exc:null};
-  const t = tgt(g), req = g === s.grade ? effReq(s) : t.req;
-  return {req: Math.max(0, round(req - (h || 0))), exc: Math.max(0, round(t.exc - (h || 0)))};
+  const t = tgt(g);
+  return {req: Math.max(0, round(t.req - (h || 0))), exc: Math.max(0, round(t.exc - (h || 0)))};
 }
-function statusOf(s, h){
-  if (h == null) return 'none';
-  const t = tgt(s.grade), req = effReq(s);
-  if (t.exc > 0 && h >= t.exc && h >= req) return 'exc';
-  if (h >= t.pot && t.pot > 0 && h < t.exc) return 'pot';
-  if (h >= req) return 'req';
-  return 'below';
+/* status rule taken from the school's report file:
+   מועמד להצטיינות = hours in every year from י׳ up to י״א (or the current grade) reach that grade's excellence target;
+   סיים = total hours of all years reach the sum of the mandatory targets up to the current grade (or the class/student target);
+   otherwise חסר - X שעות. פוטנציאל = every year reaches the potential target. */
+function evalStudent(s, e, derive){
+  if (!e) return {h:{}, total:null, req:cumReq(s), missReq:null, missExc:null, status:'none', pot:false};
+  const h = {}; let total = 0;
+  for (let g = 10; g <= s.grade; g++) { const v = hoursForSY(s, SY() - (s.grade - g), e, derive) ?? 0; h[g] = round(v); total += v; }
+  total = round(total);
+  const req = cumReq(s), top = Math.min(s.grade, 11);
+  let missExc = 0, potOk = true;
+  for (let g = 10; g <= top; g++) { missExc += Math.max(0, tgt(g).exc - h[g]); if (h[g] < tgt(g).pot) potOk = false; }
+  missExc = round(missExc);
+  const missReq = Math.max(0, round(req - total));
+  const status = missExc === 0 ? 'exc' : total >= req ? 'req' : 'below';
+  return {h, total, req, missReq, missExc, status, pot: potOk || status === 'exc'};
 }
 function recalc(){
   const reps = S.reports;
@@ -389,9 +408,7 @@ function recalc(){
       change: !e ? null : !p ? 'first' : delta > 0 ? 'up' : delta < 0 ? 'down' : 'same', streak };
   }
   for (const s of Object.values(S.roster)) {
-    const c = C[s.id]; c.hy = c.e ? (gradeHours(s, s.grade) ?? c.a) : null;
-    c.req = effReq(s); const m = missFor(s, s.grade, c.hy); c.missReq = c.e ? m.req : null; c.missExc = c.e ? m.exc : null;
-    c.status = statusOf(s, c.hy);
+    const c = C[s.id]; Object.assign(c, evalStudent(s, c.e, true)); c.hy = c.e ? c.h[s.grade] : null;
   }
   needsCalc = false;
 }
@@ -421,7 +438,7 @@ function groupMembers(key){
   if (t === 'grade') return all.filter(s => s.grade === +v);
   if (t === 'cls') return all.filter(s => s.cls === v);
   if (t === 'track') return all.filter(s => s.track === v);
-  if (t === 'status') return all.filter(s => S.C[s.id]?.status === v);
+  if (t === 'status') return all.filter(s => v === 'pot' ? S.C[s.id]?.pot : S.C[s.id]?.status === v);
   if (t === 'list') { const ids = new Set((S.lists[v]?.ids || []).map(resolveId)); return all.filter(s => ids.has(s.id)); }
   return all;
 }
@@ -442,7 +459,7 @@ function doRender(){
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
 const NAV = [
-  ['home','סקירה'],['grades','שכבות'],['excellence','פוטנציאל'],['places','מקומות'],['tracking','מעקב חודשי'],['anomalies','חריגים'],
+  ['home','סקירה'],['grades','שכבות'],['excellence','פוטנציאל'],['places','מקומות'],['lists','רשימות לפי מקום'],['tracking','מעקב חודשי'],['anomalies','חריגים'],
   ['sep'],['export','ייצוא דוחות'],['import','העלאת דוח'],['compare','השוואת רשימות'],['sep'],['prefs','הגדרות']
 ];
 function shell(){
@@ -460,10 +477,11 @@ function shell(){
     + (maya ? `<a class="ext" href="${esc(maya)}" target="_blank" rel="noopener noreferrer">מערכת מאיה ↗</a>` : `<a class="ext" href="#prefs">קישור למערכת מאיה</a>`)
     + (tribu ? `<a class="ext" href="${esc(tribu)}" target="_blank" rel="noopener noreferrer">טריביו ↗</a>` : '');
   const views = {home:vHome, grades:vGrades, grade:vGrade, places:vPlaces, tracking:vTracking, anomalies:vAnomalies,
-    import:vImport, compare:vCompare, excellence:vExcellence, export:vExport, prefs:vPrefs};
+    import:vImport, compare:vCompare, lists:vLists, excellence:vExcellence, export:vExport, prefs:vPrefs};
   const body = (views[r] || vHome)();
-  return `<div class="app"><aside class="rail"><div class="brand"><b>שעות התנדבות</b><span>מעקב ומלגה · שנת ${syLabel(SY())}</span></div><nav class="nav" aria-label="ניווט">${nav}</nav></aside>
-    <main><div class="wrap">${S.demo ? `<div class="demo"><span>מצב הדגמה: הנתונים כאן לדוגמה בלבד ואינם נשמרים.</span>${S.db ? '<button class="btn sm" data-act="exit-demo">יציאה מההדגמה</button>' : ''}</div>` : ''}${S.ui.busy ? `<div class="note">${esc(S.ui.busy)}</div>` : ''}${body}</div></main></div>
+  return `<div class="app"><main><div class="wrap">${S.demo ? `<div class="demo"><span>מצב הדגמה: הנתונים כאן לדוגמה בלבד ואינם נשמרים.</span>${S.db ? '<button class="btn sm" data-act="exit-demo">יציאה מההדגמה</button>' : ''}</div>` : ''}${S.ui.busy ? `<div class="note">${esc(S.ui.busy)}</div>` : ''}${body}</div></main>
+    <aside class="rail${S.ui.navOpen ? ' open' : ''}"><div class="brand"><b>שעות התנדבות</b><span>מעקב ומלגה · שנת ${syLabel(SY())}</span></div><nav class="nav" aria-label="ניווט">${nav}</nav></aside></div>
+    <button class="btn navbtn" data-act="nav-open" aria-label="פתיחת התפריט">☰ תפריט</button>${S.ui.navOpen ? '<div class="drawer-bg" data-act="nav-close" style="z-index:39"></div>' : ''}
     ${S.ui.student ? drawer() : ''}${S.ui.toast ? `<div class="toast" role="status">${esc(S.ui.toast)}</div>` : ''}`;
 }
 function toast(msg){ S.ui.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { S.ui.toast = null; render(); }, 3400); }
@@ -483,12 +501,12 @@ function vHome(){
       <h2>מתחילים בהעלאת דוח</h2>
       <p class="muted" style="margin:0;max-width:62ch">העלו את קובץ ה־Excel שמגיע ממערכת מאיה. המערכת מזהה את העמודות לבד, מציגה תצוגה מקדימה, ויוצרת את רשימת התלמידים מתוך הדוח. מכאן ואילך כל דוח חדש יושווה לקודם.</p>
       <div class="row"><a class="btn pri" href="#import">העלאת דוח ראשון</a><button class="btn" data-act="demo">הצגת הדגמה</button></div></div>`;
-  const an = anomalies(); let tA = 0, tR = 0, tW = 0, sumD = 0; const cnt = {exc:0,pot:0,req:0,below:0,none:0}, ch = {up:0,down:0,same:0,first:0};
+  const an = anomalies(); let tA = 0, tR = 0, tW = 0, sumD = 0; const cnt = {exc:0,req:0,below:0,none:0}, ch = {up:0,down:0,same:0,first:0};
   all.forEach(s => { const c = S.C[s.id]; tA += c.a || 0; tR += c.r || 0; tW += c.w || 0; cnt[c.status]++; if (c.change) ch[c.change]++; sumD += c.delta || 0; });
   const gradeRows = [10,11,12].map(g => {
-    const m = all.filter(s => s.grade === g), n = m.length || 1, k = {exc:0,pot:0,req:0,below:0,none:0};
+    const m = all.filter(s => s.grade === g), n = m.length || 1, k = {exc:0,req:0,below:0,none:0};
     m.forEach(s => k[S.C[s.id].status]++);
-    const seg = ['exc','pot','req','below'].map(st => `<i style="width:${k[st]/n*100}%;background:${barColor(st)}"></i>`).join('');
+    const seg = ['exc','req','below'].map(st => `<i style="width:${k[st]/n*100}%;background:${barColor(st)}"></i>`).join('');
     return `<div style="display:grid;grid-template-columns:52px 1fr 80px;gap:10px;align-items:center"><a href="#grade/${g}" class="linkish">${GR[g]}</a><div class="bar">${seg}</div><span class="small muted num">${m.length} תלמידים</span></div>`;
   }).join('');
   return `<div class="head"><div><h1>סקירה</h1><p>${L ? `דוח אחרון: ${fmtDate(L.uploadedAt)} · ${esc(L.fileName)} · שנת ${syLabel(L.schoolYear)}` : 'אין דוחות'}</p></div><a class="btn pri" href="#import">העלאת דוח</a></div>
@@ -500,7 +518,7 @@ function vHome(){
   </div>
   <div class="grid g2">
     <div class="panel"><h2>מצב השכבות מול היעדים</h2><div style="display:flex;flex-direction:column;gap:12px">${gradeRows}</div>
-      <div class="legend" style="margin-top:12px"><span><i style="background:var(--gold)"></i>מצטיינים ${cnt.exc}</span><span><i style="background:var(--accent)"></i>פוטנציאל ${cnt.pot}</span><span><i style="background:var(--up)"></i>עומדים בחובה ${cnt.req}</span><span><i style="background:var(--down)"></i>מתחת לחובה ${cnt.below}</span></div></div>
+      <div class="legend" style="margin-top:12px"><span><i style="background:var(--gold)"></i>מועמדים להצטיינות ${cnt.exc}</span><span><i style="background:var(--up)"></i>סיימו ${cnt.req}</span><span><i style="background:var(--down)"></i>חסרות שעות ${cnt.below}</span></div></div>
     <div class="panel"><h2>דוחות אחרונים</h2>${S.reports.length ? `<div class="tbl-wrap"><table><thead><tr><th>תאריך דיווח</th><th>קובץ</th><th>שנה</th><th class="n">תלמידים</th></tr></thead><tbody>
       ${S.reports.slice(-5).reverse().map(r => `<tr><td class="num">${fmtDate(r.uploadedAt)}</td><td>${esc(r.fileName)}</td><td>${syLabel(r.schoolYear)}</td><td class="n">${r.count}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">אין דוחות</p>'}</div>
   </div>`;
@@ -508,8 +526,8 @@ function vHome(){
 
 function classStats(label){
   const m = Object.values(S.roster).filter(s => s.cls === label), withE = m.filter(s => S.C[s.id].e);
-  const ok = withE.filter(s => (S.C[s.id].hy || 0) >= S.C[s.id].req).length;
-  const avg = withE.length ? withE.reduce((x,s) => x + (S.C[s.id].hy || 0), 0) / withE.length : 0;
+  const ok = withE.filter(s => (S.C[s.id].total || 0) >= S.C[s.id].req).length;
+  const avg = withE.length ? withE.reduce((x,s) => x + (S.C[s.id].total || 0), 0) / withE.length : 0;
   return {n: m.length, ok, avg, pct: withE.length ? ok / withE.length * 100 : 0};
 }
 function vGrades(){
@@ -517,30 +535,30 @@ function vGrades(){
   if (!all.length) return `<div class="head"><h1>שכבות</h1></div>${noReports()}`;
   const cards = [10,11,12].map(g => {
     const m = all.filter(s => s.grade === g), t = tgt(g);
-    const ok = m.filter(s => ['req','pot','exc'].includes(S.C[s.id].status)).length;
+    const ok = m.filter(s => ['req','exc'].includes(S.C[s.id].status)).length;
     const tr = Object.keys(TRACKS).map(k => `${TRACKS[k]} ${m.filter(s=>s.track===k).length}`).join(' · ');
     return `<a class="gradecard" href="#grade/${g}">
       <div class="row" style="justify-content:space-between"><span class="big">${GR[g]}</span><span class="muted num">${m.length} תלמידים · ${classesOf(g).length} כיתות</span></div>
       <div class="bar"><i style="width:${m.length ? ok/m.length*100 : 0}%;background:var(--up)"></i></div>
-      <div class="small"><b class="num">${m.length ? Math.round(ok/m.length*100) : 0}%</b> עומדים בחובה · יעדים: חובה ${t.req} · הצטיינות ${t.exc} · פוטנציאל ${t.pot}</div>
+      <div class="small"><b class="num">${m.length ? Math.round(ok/m.length*100) : 0}%</b> סיימו את החובה · יעדים: חובה ${t.req} · הצטיינות ${t.exc} · פוטנציאל ${t.pot}</div>
       <div class="small muted">${tr}</div></a>`;
   }).join('');
   const rows = [10,11,12].flatMap(g => classesOf(g).map(label => {
-    const c = S.classes[classKey(label)] || {}, st = classStats(label), target = c.target != null && c.target !== '' ? +c.target : tgt(g).req;
+    const c = S.classes[classKey(label)] || {}, st = classStats(label), target = c.target != null && c.target !== '' ? +c.target : cumReq({grade:g, cls:''});
     return `<tr><td><a class="linkish" href="#grade/${g}" data-act="goto-class" data-v="${esc(label)}">${esc(label)}</a></td><td>${esc(c.mmatz || '')}</td><td dir="ltr" style="text-align:end">${esc(c.phone || '')}</td><td class="n">${st.n}</td><td class="n">${fmt(target)}</td><td class="n">${fmt(st.avg)}</td>
       <td><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="bar" style="flex:1"><i style="width:${st.pct}%;background:var(--up)"></i></div><span class="small num">${st.ok}/${st.n}</span></div></td></tr>`;
   })).join('');
   return `<div class="head"><div><h1>שכבות</h1><p>בחרו שכבה או כיתה לפירוט</p></div></div><div class="grid g3">${cards}</div>
-  <div class="panel"><h2>כיתות: ממ״צ, יעד והתקדמות</h2><div class="tbl-wrap"><table><thead><tr><th>כיתה</th><th>ממ״צ</th><th>טלפון</th><th class="n">תלמידים</th><th class="n">יעד שעות</th><th class="n">ממוצע שעות בשנה</th><th>עומדים ביעד</th></tr></thead><tbody>${rows}</tbody></table></div>
-  <p class="small muted" style="margin:8px 0 0">יעד הכיתה נקבע בכרטיס הכיתה. כשלא נקבע יעד, משמש יעד החובה של השכבה.</p></div>`;
+  <div class="panel"><h2>כיתות: ממ״צ, יעד והתקדמות</h2><div class="tbl-wrap"><table><thead><tr><th>כיתה</th><th>ממ״צ</th><th>טלפון</th><th class="n">תלמידים</th><th class="n">יעד מצטבר</th><th class="n">ממוצע שעות מצטבר</th><th>סיימו</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="small muted" style="margin:8px 0 0">יעד הכיתה הוא סך השעות שתלמידי הכיתה צריכים לצבור עד עכשיו. כשלא נקבע יעד, הוא סכום יעדי החובה של השכבות עד השכבה הנוכחית.</p></div>`;
 }
 
 function classPanel(label, g){
   const key = classKey(label), c = S.classes[key] || {key, label, grade:g, target:'', mmatz:'', phone:'', email:''};
-  const st = classStats(label), target = c.target !== '' && c.target != null ? +c.target : tgt(g).req;
+  const st = classStats(label), target = c.target !== '' && c.target != null ? +c.target : cumReq({grade:g, cls:''});
   const ed = S.ui.classEdit && S.ui.classEdit.key === key ? S.ui.classEdit : null;
   if (ed) return `<div class="panel"><h2>כיתה ${esc(label)}: עריכת פרטים</h2><div class="grid g4">
-      <label class="f">יעד שעות לכיתה<input type="number" min="0" id="ce-target" data-ce="target" value="${esc(ed.target)}" placeholder="${tgt(g).req}"></label>
+      <label class="f">יעד שעות מצטבר לכיתה<input type="number" min="0" id="ce-target" data-ce="target" value="${esc(ed.target)}" placeholder="${cumReq({grade:g, cls:''})}"></label>
       <label class="f">ממ״צ<input type="text" id="ce-mmatz" data-ce="mmatz" value="${esc(ed.mmatz)}"></label>
       <label class="f">טלפון<input type="text" id="ce-phone" data-ce="phone" value="${esc(ed.phone)}" dir="ltr"></label>
       <label class="f">דוא״ל<input type="email" id="ce-email" data-ce="email" value="${esc(ed.email)}" dir="ltr"></label></div>
@@ -548,7 +566,7 @@ function classPanel(label, g){
   return `<div class="panel row" style="justify-content:space-between;align-items:flex-start">
     <div style="display:flex;flex-direction:column;gap:6px;min-width:0"><h2>כיתה ${esc(label)}</h2>
       <span>ממ״צ: <b>${esc(c.mmatz || 'לא הוגדר')}</b>${c.phone ? ` · <span dir="ltr">${esc(c.phone)}</span>` : ''}${c.email ? ` · <span dir="ltr">${esc(c.email)}</span>` : ''}</span>
-      <span class="muted small">יעד: ${fmt(target)} שעות${c.target === '' || c.target == null ? ' (יעד החובה של השכבה)' : ''} · ממוצע ${fmt(st.avg)} · ${st.ok} מתוך ${st.n} עומדים ביעד</span>
+      <span class="muted small">יעד: ${fmt(target)} שעות${c.target === '' || c.target == null ? ' (סכום יעדי החובה)' : ''} · ממוצע ${fmt(st.avg)} · ${st.ok} מתוך ${st.n} סיימו</span>
       <div class="bar" style="max-width:340px"><i style="width:${st.pct}%;background:var(--up)"></i></div></div>
     <button class="btn" data-act="edit-class" data-v="${esc(label)}" data-g="${g}">עריכת פרטי כיתה</button></div>`;
 }
@@ -578,7 +596,7 @@ function vGrade(){
     ${years.map(y => `<th class="n">${syLabel(y)} (${GR[g - (sy - y)]})</th>`).join('')}<th class="n">יעד</th><th>סטטוס</th><th>דיווח אחרון</th></tr></thead><tbody>
     ${m.map(s => { const c = S.C[s.id]; return `<tr><td><input type="checkbox" data-act="sel" data-id="${s.id}" aria-label="בחירה" ${u.sel[s.id]?'checked':''}></td><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]||''}</td><td>${esc(placesText(s))}</td>
       <td class="n">${fmt(c.r)}</td><td class="n"><b>${fmt(c.a)}</b></td><td class="n">${fmt(c.w)}</td><td class="n">${fmt(c.x)}</td><td class="n">${c.gap != null && c.gap >= S.settings.th.gap ? `<span class="pill p-warn">${fmt(c.gap)}</span>` : fmt(c.gap)}</td><td class="n">${deltaPill(c)}</td>
-      ${years.map(y => `<td class="n">${fmt(hoursForSY(s, y))}</td>`).join('')}<td class="n">${fmt(c.req)}</td><td>${statusPill(c.status)}</td><td class="num">${fmtDate(c.lastAt)}</td></tr>`; }).join('')}
+      ${years.map(y => `<td class="n">${fmt(hoursForSY(s, y))}</td>`).join('')}<td class="n">${fmt(c.req)}</td><td>${statusPill(c.status, c)}</td><td class="num">${fmtDate(c.lastAt)}</td></tr>`; }).join('')}
   </tbody></table></div>`}`;
 }
 
@@ -590,6 +608,7 @@ function vPlaces(){
   const ed = S.ui.placeEdit;
   const form = ed ? `<div class="panel"><h2>${S.places[ed.id] ? 'עריכת מקום' : 'מקום התנדבות חדש'}</h2><div class="grid g3">
       <label class="f">שם המקום<input type="text" id="pl-name" data-pl="name" value="${esc(ed.name)}"></label>
+      <label class="f">קטגוריה (למשל צופים, מד״א, מוזיקה)<input type="text" id="pl-category" data-pl="category" value="${esc(ed.category || '')}"></label>
       <label class="f">כתובת<input type="text" id="pl-address" data-pl="address" value="${esc(ed.address)}"></label>
       <label class="f">איש/אשת קשר<input type="text" id="pl-contact" data-pl="contact" value="${esc(ed.contact)}"></label>
       <label class="f">טלפון<input type="text" id="pl-phone" data-pl="phone" value="${esc(ed.phone)}" dir="ltr"></label>
@@ -598,14 +617,57 @@ function vPlaces(){
   const sel = S.ui.place, members = sel ? all.filter(s => (s.places || []).includes(sel)) : [];
   return `<div class="head"><div><h1>מקומות התנדבות</h1><p>${names.length} מקומות · השיוך מתעדכן מעמודת המקום בדוח או מכרטיס התלמיד</p></div><button class="btn pri" data-act="new-place">הוספת מקום</button></div>
   ${form}
-  ${!names.length ? '<div class="panel empty">עדיין אין מקומות התנדבות. הוסיפו מקום או העלו דוח שיש בו עמודת מקום.</div>' : `<div class="tbl-wrap"><table><thead><tr><th>מקום</th><th>כתובת</th><th>איש/אשת קשר</th><th>טלפון</th><th class="n">תלמידים</th><th class="n">שעות מאושרות</th><th></th></tr></thead><tbody>
+  ${!names.length ? '<div class="panel empty">עדיין אין מקומות התנדבות. הוסיפו מקום או העלו דוח שיש בו עמודת מקום.</div>' : `<div class="tbl-wrap"><table><thead><tr><th>מקום</th><th>קטגוריה</th><th>כתובת</th><th>איש/אשת קשר</th><th>טלפון</th><th class="n">תלמידים</th><th class="n">שעות מאושרות</th><th></th></tr></thead><tbody>
     ${names.map(n => { const p = byName[n];
-      return `<tr><td><button class="linkish" data-act="pick-place" data-v="${esc(n)}">${esc(n)}</button></td><td>${esc(p?.address||'')}</td><td>${esc(p?.contact||'')}</td><td dir="ltr" style="text-align:end">${esc(p?.phone||'')}</td><td class="n">${counts[n]||0}</td><td class="n">${fmt(hrs[n]||0)}</td>
+      return `<tr><td><button class="linkish" data-act="pick-place" data-v="${esc(n)}">${esc(n)}</button></td><td>${esc(p?.category||'')}</td><td>${esc(p?.address||'')}</td><td>${esc(p?.contact||'')}</td><td dir="ltr" style="text-align:end">${esc(p?.phone||'')}</td><td class="n">${counts[n]||0}</td><td class="n">${fmt(hrs[n]||0)}</td>
       <td>${p ? `<button class="btn sm" data-act="edit-place" data-id="${p.id}">עריכה</button> ${confirmBtn('pl:'+p.id,'מחיקה','del-place',`data-id="${p.id}"`)}` : `<button class="btn sm" data-act="adopt-place" data-v="${esc(n)}">הוספת פרטים</button>`}</td></tr>`; }).join('')}
   </tbody></table></div>`}
-  ${sel ? `<div class="panel"><h2>תלמידים ב${esc(sel)} (${members.length})</h2>${members.length ? `<div class="tbl-wrap"><table><thead><tr><th>שם</th><th>כיתה</th><th>מסלול</th><th class="n">מאושרות</th><th>סטטוס</th></tr></thead><tbody>${members.map(s => `<tr><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]}</td><td class="n">${fmt(S.C[s.id].a)}</td><td>${statusPill(S.C[s.id].status)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">אין תלמידים משויכים.</p>'}</div>` : ''}`;
+  ${sel ? `<div class="panel"><h2>תלמידים ב${esc(sel)} (${members.length})</h2>${members.length ? `<div class="tbl-wrap"><table><thead><tr><th>שם</th><th>כיתה</th><th>מסלול</th><th class="n">מאושרות</th><th>סטטוס</th></tr></thead><tbody>${members.map(s => `<tr><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]}</td><td class="n">${fmt(S.C[s.id].a)}</td><td>${statusPill(S.C[s.id].status, S.C[s.id])}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">אין תלמידים משויכים.</p>'}</div>` : ''}`;
 }
 
+function placeGroups(){
+  const byName = {}; Object.values(S.places).forEach(p => byName[p.name] = p);
+  const names = new Set([...Object.keys(byName), ...Object.values(S.roster).flatMap(s => s.places || [])]);
+  const groups = {};
+  names.forEach(n => { const k = (byName[n]?.category || '').trim() || n; (groups[k] ||= {key:k, places:new Set()}).places.add(n); });
+  const all = students();
+  Object.values(groups).forEach(g => g.members = all.filter(s => (s.places || []).some(p => g.places.has(p))));
+  return Object.values(groups).sort((a,b) => b.members.length - a.members.length || a.key.localeCompare(b.key, 'he'));
+}
+function vLists(){
+  const u = S.ui, groups = placeGroups();
+  if (!groups.find(g => g.key === u.listKey)) u.listKey = groups[0]?.key || '';
+  const g = groups.find(x => x.key === u.listKey);
+  let m = g ? g.members : [];
+  if (u.listGrade) m = m.filter(s => s.grade === +u.listGrade);
+  const q = normName(u.listQ || ''); if (q) m = m.filter(s => normName(s.name).includes(q));
+  const memberIds = new Set(g ? g.members.map(s => s.id) : []);
+  const others = students().filter(s => !memberIds.has(s.id));
+  const gp = g ? [...g.places] : [];
+  return `<div class="head"><div><h1>רשימות לפי מקום</h1><p>תלמידים לפי מקום התנדבות או קטגוריה, כמו צופים, מד״א או מוזיקה</p></div>
+    <button class="btn pri" data-act="list-dl" ${m.length ? '' : 'disabled'}>ייצוא Excel של הרשימה</button></div>
+  <div class="lists-layout">
+    <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+    ${!g ? '<div class="panel empty">עדיין אין רשימות. צרו רשימה חדשה, או העלו דוח שיש בו עמודת מקום התנדבות.</div>' : `
+      <div class="panel" style="display:flex;flex-direction:column;gap:12px">
+        <div class="row" style="justify-content:space-between"><h2>${esc(g.key)} <span class="pill p-first">${g.members.length} תלמידים</span></h2>
+          <div class="row"><select id="list-grade" data-ch="listGrade"><option value="">כל השכבות</option>${[10,11,12].map(x => `<option value="${x}"${u.listGrade==x?' selected':''}>${GR[x]}</option>`).join('')}</select>
+          <input type="search" id="list-q" data-in="listQ" placeholder="חיפוש שם" value="${esc(u.listQ || '')}"></div></div>
+        ${gp.length > 1 || gp[0] !== g.key ? `<p class="small muted" style="margin:0">כולל את המקומות: ${esc(gp.join(', '))}</p>` : ''}
+        <div class="row"><input type="text" id="list-add" list="list-add-opts" placeholder="הוספת תלמיד/ה לרשימה: הקלידו שם" style="flex:1;min-width:200px"><datalist id="list-add-opts">${others.map(s => `<option value="${esc(s.name + ' (' + s.cls + ')')}">`).join('')}</datalist>
+          ${gp.length > 1 ? `<select id="list-place">${gp.map(p => `<option>${esc(p)}</option>`).join('')}</select>` : ''}<button class="btn" data-act="list-add">הוספה</button></div>
+      </div>
+      ${!m.length ? '<div class="panel empty">אין תלמידים ברשימה שתואמים לסינון.</div>' : `<div class="tbl-wrap"><table><thead><tr><th>שם התלמיד</th><th>כיתה</th><th>מסלול</th><th>מקום</th><th class="n">שעות השנה</th><th class="n">סה״כ שעות</th><th>סטטוס</th><th></th></tr></thead><tbody>
+        ${m.map(s => { const c = S.C[s.id]; return `<tr><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track] || ''}</td><td>${esc((s.places || []).filter(p => g.places.has(p)).join(', '))}</td><td class="n">${fmt(c.hy)}</td><td class="n"><b>${fmt(c.total)}</b></td><td>${statusPill(c.status, c)}</td>
+          <td>${confirmBtn('lr:' + s.id, 'הסרה מהרשימה', 'list-remove', `data-id="${s.id}"`)}</td></tr>`; }).join('')}</tbody></table></div>`}`}
+    </div>
+    <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h3>רשימות</h3>
+      <div class="grouplist">${groups.map(x => `<button data-act="list-pick" data-v="${esc(x.key)}" aria-pressed="${x.key === u.listKey}"><span>${esc(x.key)}</span><span class="num">${x.members.length}</span></button>`).join('')}</div>
+      <div class="row"><input type="text" id="list-new-name" placeholder="שם רשימה חדשה" style="flex:1;min-width:0"><button class="btn sm" data-act="list-new">יצירה</button></div>
+      <p class="small muted" style="margin:0">כדי לאחד כמה מקומות לרשימה אחת (למשל כמה שבטי צופים), תנו להם אותה קטגוריה במסך מקומות.</p>
+    </div>
+  </div>`;
+}
 function vTracking(){
   if (!S.L) return `<div class="head"><h1>מעקב</h1></div>${noReports()}`;
   const u = S.ui;
@@ -670,23 +732,23 @@ function excList(){
   let m = students().filter(s => S.C[s.id].e);
   if (u.excGrade) m = m.filter(s => s.grade === +u.excGrade);
   if (u.excTrack) m = m.filter(s => s.track === u.excTrack);
-  if (!u.excAll) m = m.filter(s => ['pot','exc'].includes(S.C[s.id].status));
-  return m.sort((a,b) => (S.C[b.id].hy||0) - (S.C[a.id].hy||0));
+  if (!u.excAll) m = m.filter(s => S.C[s.id].pot);
+  return m.sort((a,b) => (S.C[b.id].total||0) - (S.C[a.id].total||0));
 }
 function vExcellence(){
   const u = S.ui, m = excList();
   const tg = [10,11,12].map(g => { const t = tgt(g); return `${GR[g]}: ${t.req}/${t.exc}/${t.pot}`; }).join(' · ');
-  return `<div class="head"><div><h1>פוטנציאל להצטיינות</h1><p>לפי שעות מאושרות בשנת השכבה הנוכחית · יעדים (חובה/הצטיינות/פוטנציאל): ${tg}</p></div>
-    <div class="row"><button class="btn" data-act="exc-dl" data-f="csv" ${m.length?'':'disabled'}>ייצוא CSV</button><button class="btn pri" data-act="exc-dl" data-f="xlsx" ${m.length?'':'disabled'}>ייצוא Excel</button></div></div>
+  const maxG = u.excGrade ? +u.excGrade : 12, cols = []; for (let g = 10; g <= maxG; g++) cols.push(g);
+  return `<div class="head"><div><h1>פוטנציאל להצטיינות</h1><p>תלמידים שבכל שנה עברו את סף הפוטנציאל של השכבה · יעדים (חובה/הצטיינות/פוטנציאל): ${tg}</p></div>
+    <div class="row"><button class="btn pri" data-act="exc-dl" ${m.length?'':'disabled'}>ייצוא Excel</button></div></div>
   <div class="panel row">
     <div class="chips"><button class="chip" data-act="excg" data-v="" aria-pressed="${!u.excGrade}">כל השכבות</button>${[10,11,12].map(x => `<button class="chip" data-act="excg" data-v="${x}" aria-pressed="${u.excGrade==x}">${GR[x]}</button>`).join('')}</div>
     <select id="exc-track" data-ch="excTrack"><option value="">כל המסלולים</option>${Object.entries(TRACKS).map(([k,v]) => `<option value="${k}"${u.excTrack===k?' selected':''}>${v}</option>`).join('')}</select>
     <label class="row small" style="gap:6px"><input type="checkbox" data-act="exc-all" ${u.excAll?'checked':''}>הצגת כל התלמידים, גם מתחת לסף</label>
   </div>
-  ${!m.length ? (S.L ? '<div class="panel empty">אין תלמידים שעברו את סף הפוטנציאל בסינון הזה.</div>' : noReports()) : `<div class="tbl-wrap"><table><thead><tr><th>שם התלמיד</th><th>כיתה</th><th>מסלול</th><th class="n">שעות בשנת השכבה</th><th class="n">מאושרות (סה״כ)</th><th>התקדמות להצטיינות</th><th class="n">חסרות לחובה</th><th class="n">חסרות להצטיינות</th><th>סטטוס</th></tr></thead><tbody>
-    ${m.map(s => { const c = S.C[s.id], t = tgt(s.grade), pct = t.exc ? Math.min(100, (c.hy||0) / t.exc * 100) : 100; return `<tr><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]}</td><td class="n"><b>${fmt(c.hy)}</b></td><td class="n">${fmt(c.a)}</td>
-      <td style="min-width:140px"><div class="bar"><i style="width:${pct}%;background:${barColor(c.status)}"></i></div></td>
-      <td class="n">${fmt(c.missReq)}</td><td class="n">${fmt(c.missExc)}</td><td>${statusPill(c.status)}</td></tr>`; }).join('')}</tbody></table></div>`}`;
+  ${!m.length ? (S.L ? '<div class="panel empty">אין תלמידים שעברו את סף הפוטנציאל בסינון הזה.</div>' : noReports()) : `<div class="tbl-wrap"><table><thead><tr><th>שם התלמיד</th><th>כיתה</th><th>מסלול</th>${cols.map(g => `<th class="n">שעות ${GR[g]}</th>`).join('')}<th class="n">סה״כ</th><th class="n">חסרות לחובה</th><th class="n">חסרות להצטיינות</th><th>סטטוס</th></tr></thead><tbody>
+    ${m.map(s => { const c = S.C[s.id]; return `<tr><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]}</td>${cols.map(g => `<td class="n">${g <= s.grade ? fmt(c.h[g]) : '—'}</td>`).join('')}<td class="n"><b>${fmt(c.total)}</b></td>
+      <td class="n">${fmt(c.missReq)}</td><td class="n">${fmt(c.missExc)}</td><td>${c.status === 'exc' || !c.pot ? statusPill(c.status, c) : statusPill('pot')}</td></tr>`; }).join('')}</tbody></table></div>`}`;
 }
 
 /* ---------- import ---------- */
@@ -1044,7 +1106,7 @@ function expColumns(){
       ['mmatz','ממ״צ', s => classOf(s)?.mmatz || ''], ['track','מסלול', s => TRACKS[s.track]], ['places','מקומות התנדבות', placesText], ['note','הערות', s => s.note || ''], ['last_at','תאריך דיווח אחרון', s => fmtDate(S.C[s.id].lastAt)]]],
     ['שעות', [
       ['rep','שעות מדווחות', s => S.C[s.id].r ?? ''], ['app','שעות מאושרות', s => S.C[s.id].a ?? ''], ['pend','שעות ממתינות', s => S.C[s.id].w ?? ''], ['rej','שעות שנדחו', s => S.C[s.id].x ?? ''],
-      ['gap','פער מדווחות-מאושרות', s => S.C[s.id].gap ?? ''], ['hy','שעות בשנת השכבה', s => S.C[s.id].hy ?? ''], ['req','יעד חובה', s => S.C[s.id].req], ['missReq','חסרות לחובה', s => S.C[s.id].missReq ?? ''], ['missExc','חסרות להצטיינות', s => S.C[s.id].missExc ?? ''], ['status','סטטוס הצטיינות', s => STATUS[S.C[s.id].status]]]],
+      ['gap','פער מדווחות-מאושרות', s => S.C[s.id].gap ?? ''], ['hy','שעות בשנת השכבה', s => S.C[s.id].hy ?? ''], ['req','יעד מצטבר', s => S.C[s.id].req], ['total','סה״כ שעות בכל השנים', s => S.C[s.id].total ?? ''], ['missReq','חסרות לחובה', s => S.C[s.id].missReq ?? ''], ['missExc','חסרות להצטיינות', s => S.C[s.id].missExc ?? ''], ['status','סטטוס הצטיינות', s => STATUS[S.C[s.id].status]]]],
     ['פילוח', [
       ...[10,11,12].map(g => ['g'+g, `שעות בשכבת ${GR[g]}`, s => gradeHours(s, g) ?? '']),
       ...[sy-2, sy-1, sy].map(y => ['sy'+y, `שעות בשנת ${syLabel(y)}`, s => hoursForSY(s, y) ?? ''])]],
@@ -1065,24 +1127,124 @@ function expRows(){
 function vExport(){
   const x = S.ui.exp, groups = expColumns(), on = new Set([...(x.cols || EXP_DEFAULT), ...FIXED_KEYS, ...(x.mode === 'compare' ? COMPARE_COLS : [])]);
   const pool = groupMembers(x.group), q = normName(x.q), shown = q ? pool.filter(s => normName(s.name).includes(q)) : pool;
-  const {cols, list} = expRows();
-  const modes = [['current','דוח נוכחי'],['compare','דוח השוואתי (מול הדוח הקודם)'],['all','ייצוא מאוחד של כל הדוחות']];
-  return `<div class="head"><div><h1>ייצוא דוחות</h1><p>בחרו סוג דוח, תלמידים ועמודות, בדקו בתצוגה המקדימה והורידו</p></div>
-    <div class="row"><button class="btn" data-act="exp-dl" data-f="csv" ${list.length?'':'disabled'}>הורדת CSV</button><button class="btn pri" data-act="exp-dl" data-f="xlsx" ${list.length?'':'disabled'}>הורדת Excel</button></div></div>
-  <div class="chips">${modes.map(([k,l]) => `<button class="chip" data-act="exp-mode" data-v="${k}" aria-pressed="${x.mode===k}">${l}</button>`).join('')}</div>
+  const {cols, list} = expRows(), plan = mayaPlan(list);
+  const modes = [['current','דוח נוכחי'],['compare','דוח השוואתי (מול הדוח הקודם)'],['all','כל הדוחות שהועלו']];
+  const first = plan[0], yrs = []; if (first) for (let g = 10; g <= first.g; g++) yrs.push(g);
+  const sheets = plan.flatMap(p => [`כל תלמידי ${GR[p.g]}`, ...p.classes, 'מועמדים למצוינות' + (plan.length > 1 ? ' ' + GR[p.g] : '')]);
+  return `<div class="head"><div><h1>ייצוא דוחות</h1><p>קובץ Excel בפורמט הדוח של בית הספר, עם הנתונים העדכניים</p></div>
+    <button class="btn pri" data-act="maya-dl" ${list.length?'':'disabled'}>הורדת Excel</button></div>
   <div class="grid g2">
     <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>1. תלמידים</h2>
       <div class="row">${groupSelect('exp-group', x.group)}<input type="search" id="exp-q" data-in="exp-q" placeholder="חיפוש" value="${esc(x.q)}"></div>
       <div class="row small"><button class="btn sm" data-act="exp-all">בחירת כולם</button><button class="btn sm" data-act="exp-none">ניקוי</button><span class="muted">${list.length} מתוך ${pool.length} נבחרו</span></div>
       <div class="list-box">${shown.map(s => `<div><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-act="exp-pick" data-id="${s.id}" ${!x.picked || x.picked[s.id] ? 'checked' : ''}>${esc(s.name)}</label><span class="small muted">${esc(s.cls)}</span></div>`).join('') || '<div class="muted">אין תלמידים</div>'}</div></div>
-    <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>2. עמודות</h2>
-      ${x.mode === 'all' ? '<p class="muted" style="margin:0">בייצוא המאוחד כל דוח שהועלה הוא שורה לכל תלמיד: תאריך הדיווח, הקובץ, שנת הלימוד, כיתה, מסלול, מקומות ושעות מדווחות, מאושרות, ממתינות ונדחות.</p>' :
-      `<div class="checks">${groups.map(([gl, cs]) => `<h3>${esc(gl)}</h3>` + cs.map(([k,l]) => { const fixed = FIXED_KEYS.includes(k) || (x.mode === 'compare' && COMPARE_COLS.includes(k)); return `<label><input type="checkbox" data-act="exp-col" data-k="${k}" ${on.has(k)?'checked':''} ${fixed?'disabled':''}>${esc(l)}</label>`; }).join('')).join('')}</div>
-      <p class="small muted" style="margin:0">עמודות השנים 2024–2026 (שעות, חסרות לחובה וחסרות להצטיינות) נכללות תמיד. כל שנה לועזית מייצגת את שנת הלימוד שמסתיימת בה. תעודת זהות אינה נכללת.</p>`}</div>
+    <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>2. מה ייכלל בקובץ</h2>
+      <p style="margin:0">${sheets.length} גיליונות: ${esc(sheets.join(' · ')) || '—'}</p>
+      <ul class="small" style="margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px">
+        <li>בכל שכבה: גיליון של כל התלמידים, גיליון לכל כיתה עם טבלת סיכום (סיים / לא סיים / מועמד להצטיינות), וגיליון מועמדים למצוינות.</li>
+        <li>עמודות: שם פרטי, שם משפחה, כיתה, שעות אישיות לכל שנה (למשל 2027 (י״ב) = תשפ״ז) וסטטוס.</li>
+        <li><span class="swatch" style="background:#3CC84C"></span>סיים: סך השעות בכל השנים הגיע ליעד החובה המצטבר.</li>
+        <li><span class="swatch" style="background:#FF4248"></span>חסר - X שעות: כמה שעות חסרות ליעד החובה המצטבר.</li>
+        <li><span class="swatch" style="background:#4CB6DA"></span>מועמד להצטיינות: בכל שנה עד י״א השעות הגיעו ליעד ההצטיינות של השכבה.</li>
+      </ul>
+      <p class="small muted" style="margin:0">היעדים נקבעים בהגדרות. תעודת זהות אינה נכללת.</p></div>
   </div>
-  <div class="panel"><h2>3. תצוגה מקדימה ${list.length > 30 && x.mode !== 'all' ? `<span class="small muted">(30 מתוך ${list.length})</span>` : ''}</h2>
-    ${x.mode === 'all' ? `<p class="muted" style="margin:0">${S.reports.length} דוחות × ${list.length} תלמידים נבחרים. הנתונים של כל הדוחות ייטענו בעת ההורדה.</p>` :
-    list.length ? `<div class="tbl-wrap"><table><thead><tr>${cols.map(c => `<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>${list.slice(0,30).map(s => `<tr>${cols.map(c => { const v = c[2](s); return `<td${typeof v === 'number' ? ' class="n"' : ''}>${esc(typeof v === 'number' ? fmt(v) : v)}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="muted">לא נבחרו תלמידים.</p>'}</div>`;
+  <div class="panel"><h2>3. תצוגה מקדימה: כל תלמידי ${first ? GR[first.g] : ''} ${first && first.mem.length > 30 ? `<span class="small muted">(30 מתוך ${first.mem.length})</span>` : ''}</h2>
+    ${first ? `<div class="tbl-wrap"><table><thead><tr><th>שם פרטי</th><th>שם משפחה</th><th>כיתה</th>${yrs.map(g => `<th class="n">שעות אישיות ${SY() - (first.g - g) + 1} (${GR[g]})</th>`).join('')}<th>סטטוס</th></tr></thead><tbody>
+      ${first.mem.slice(0, 30).map(s => { const v = mayaEval(s), [f, l] = splitName(s); return `<tr class="mx-${v.status === 'exc' ? 'exc' : v.status === 'req' ? 'req' : 'below'}"><td>${esc(f)}</td><td>${esc(l)}</td><td>${esc(mayaClass(s))}</td>${yrs.map(g => `<td class="n">${fmt(v.h[g] ?? 0)}</td>`).join('')}<td><b>${esc(mayaStatus(v))}</b></td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">לא נבחרו תלמידים.</p>'}</div>
+  <details class="panel" id="exp-custom" ${S.ui.expCustom ? 'open' : ''}><summary>טבלה מותאמת אישית (CSV)</summary>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <p class="small muted" style="margin:0">לניתוח נוסף: בוחרים עמודות ומורידים קובץ CSV פשוט, שנפתח ב־Excel. הקובץ הזה לא בפורמט של בית הספר.</p>
+      <div class="chips">${modes.map(([k,l]) => `<button class="chip" data-act="exp-mode" data-v="${k}" aria-pressed="${x.mode===k}">${l}</button>`).join('')}</div>
+      ${x.mode === 'all' ? '<p class="muted" style="margin:0">שורה לכל תלמיד בכל דוח שהועלה: תאריך הדיווח, הקובץ, שנת הלימוד, כיתה, מסלול, מקומות ושעות.</p>' :
+      `<div class="checks">${groups.map(([gl, cs]) => `<h3>${esc(gl)}</h3>` + cs.map(([k,l]) => { const fixed = FIXED_KEYS.includes(k) || (x.mode === 'compare' && COMPARE_COLS.includes(k)); return `<label><input type="checkbox" data-act="exp-col" data-k="${k}" ${on.has(k)?'checked':''} ${fixed?'disabled':''}>${esc(l)}</label>`; }).join('')).join('')}</div>`}
+      <div><button class="btn" data-act="exp-dl" data-f="csv" ${list.length?'':'disabled'}>הורדת CSV</button></div>
+    </div></details>`;
+}
+/* ---------- school report format (copied from the school's Excel file) ---------- */
+const MAYA_C = {head:'FFFFFDC7', red:'FFFF4248', green:'FF3CC84C', blue:'FF4CB6DA'};
+const GQ = {10:'י׳', 11:'י"א', 12:'י"ב'}; /* Excel refuses a sheet name that ends with an apostrophe, so י׳ keeps the Hebrew geresh */
+function mayaClass(s){ const pc = parseClass(s.cls); return pc ? (pc.num ? `${pc.num}-${GQ[pc.grade]}` : GQ[pc.grade]) : (s.cls || 'ללא כיתה'); }
+function splitName(s){
+  if (s.first || s.last) return [s.first || '', s.last || ''];
+  const t = String(s.name || '').trim().split(/\s+/);
+  return t.length > 1 ? [t.slice(0, -1).join(' '), t[t.length - 1]] : [t[0] || '', ''];
+}
+const mayaStatus = v => v.status === 'exc' ? 'מועמד להצטיינות' : v.status === 'req' ? 'סיים' : `חסר - ${round(v.missReq ?? v.req)} שעות`;
+const mayaFill = v => v.status === 'exc' ? MAYA_C.blue : v.status === 'req' ? MAYA_C.green : MAYA_C.red;
+const mayaEval = s => S.C[s.id] && S.C[s.id].e ? S.C[s.id] : evalStudent(s, {a:0}, false);
+function mayaSort(a, b){
+  const ca = parseClass(a.cls), cb = parseClass(b.cls), na = ca ? (+ca.num || 0) : 999, nb = cb ? (+cb.num || 0) : 999;
+  return na - nb || splitName(a)[1].localeCompare(splitName(b)[1], 'he') || splitName(a)[0].localeCompare(splitName(b)[0], 'he');
+}
+function mayaPlan(list){
+  return [...new Set(list.map(s => s.grade))].sort().map(g => {
+    const mem = list.filter(s => s.grade === g).sort(mayaSort);
+    const classes = [...new Set(mem.map(mayaClass))];
+    return {g, mem, classes};
+  });
+}
+async function mayaWorkbook(list, evalOf){
+  if (typeof ExcelJS === 'undefined') throw new Error('ספריית יצירת קובצי Excel לא נטענה. רעננו את הדף ונסו שוב.');
+  const wb = new ExcelJS.Workbook();
+  const font = {name:'Carlito', size:11, color:{argb:'FF000000'}};
+  const border = {top:{style:'thin'}, left:{style:'thin'}, bottom:{style:'thin'}, right:{style:'thin'}};
+  const fill = argb => ({type:'pattern', pattern:'solid', fgColor:{argb}});
+  const plan = mayaPlan(list), multi = plan.length > 1, used = new Set();
+  const sheetName = n => { let x = n.slice(0, 31), i = 2; while (used.has(x)) x = n.slice(0, 27) + ' (' + i++ + ')'; used.add(x); return x; };
+  const header = (ws, cols) => {
+    const r = ws.addRow(cols); r.height = 33.95;
+    r.eachCell(c => { c.font = {...font, bold:true}; c.fill = fill(MAYA_C.head); c.border = border; c.alignment = {horizontal:'center', vertical:'center'}; });
+    ws.views = [{state:'frozen', xSplit:0, ySplit:1, topLeftCell:'A2'}];
+  };
+  const dataRow = (ws, vals, argb) => {
+    const r = ws.addRow(vals); r.height = 20.1;
+    for (let i = 1; i <= vals.length; i++) { const c = r.getCell(i); c.font = {...font, bold: i === vals.length}; c.fill = fill(argb); c.border = border; c.alignment = {horizontal:'center', vertical:'center'}; }
+  };
+  for (const {g, mem, classes} of plan) {
+    const yrs = []; for (let x = 10; x <= g; x++) yrs.push(x);
+    const yLabel = x => `שעות אישיות ${SY() - (g - x) + 1} (${GR[x]})`;
+    const vals = new Map(mem.map(s => [s.id, evalOf(s)]));
+    const rowOf = (s, withCls) => { const v = vals.get(s.id), [f, l] = splitName(s); return [f, l, ...(withCls ? [mayaClass(s)] : []), ...yrs.map(x => round(v.h[x] ?? 0)), mayaStatus(v)]; };
+    const allCols = ['שם פרטי', 'שם משפחה', 'כיתה', ...yrs.map(yLabel), 'סטטוס'];
+    const all = wb.addWorksheet(sheetName(`כל תלמידי ${GR[g]}`));
+    header(all, allCols);
+    mem.forEach(s => dataRow(all, rowOf(s, true), mayaFill(vals.get(s.id))));
+    all.getColumn(1).width = 19; all.getColumn(3).width = 24; all.getColumn(allCols.length).width = 30;
+    for (const cn of classes) {
+      const cm = mem.filter(s => mayaClass(s) === cn);
+      const cols = ['שם פרטי', 'שם משפחה', ...yrs.map(yLabel), 'סטטוס'];
+      const ws = wb.addWorksheet(sheetName(cn));
+      header(ws, cols);
+      cm.forEach(s => dataRow(ws, rowOf(s, false), mayaFill(vals.get(s.id))));
+      ws.getColumn(1).width = 22; if (cols.length >= 5) ws.getColumn(4).width = 24; ws.getColumn(cols.length).width = 30;
+      const groups = [['סיים', MAYA_C.green, cm.filter(s => vals.get(s.id).status === 'req')], ['לא סיים', MAYA_C.red, cm.filter(s => !['req','exc'].includes(vals.get(s.id).status))], ['מועמד להצטיינות', MAYA_C.blue, cm.filter(s => vals.get(s.id).status === 'exc')]];
+      const start = cm.length + 4, depth = Math.max(...groups.map(x => x[2].length));
+      groups.forEach(([label, argb, arr], i) => {
+        const hc = ws.getCell(start, i + 1);
+        hc.value = `${label} (${arr.length})`; hc.font = {...font, bold:true}; hc.fill = fill(argb); hc.border = border; hc.alignment = {horizontal:'right', vertical:'center'};
+        for (let k = 0; k < depth; k++) { const c = ws.getCell(start + 1 + k, i + 1); c.value = arr[k] ? splitName(arr[k]).join(' ').trim() : null; c.font = font; c.fill = fill(argb); c.border = border; c.alignment = {horizontal:'right', vertical:'center'}; }
+      });
+      for (let r = start; r <= start + depth; r++) ws.getRow(r).height = 20.1;
+    }
+    const cw = wb.addWorksheet(sheetName('מועמדים למצוינות' + (multi ? ' ' + GR[g] : '')));
+    header(cw, allCols);
+    mem.filter(s => vals.get(s.id).status === 'exc').forEach(s => dataRow(cw, rowOf(s, true), MAYA_C.blue));
+    cw.getColumn(1).width = 19; cw.getColumn(3).width = 24; cw.getColumn(allCols.length).width = 30;
+  }
+  return new Uint8Array(await wb.xlsx.writeBuffer());
+}
+async function mayaDownload(list, base, evalOf = mayaEval){
+  if (!list.length) return toast('אין תלמידים לייצוא');
+  const data = await mayaWorkbook(list, evalOf);
+  const d = new Date();
+  return saveData(`${base} ${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}.xlsx`, data);
+}
+async function saveData(filename, data){
+  const dl = S.dl || await use('downloads');
+  if (!dl) return toast('ההורדה אינה זמינה בתצוגה הזו. פתחו את המערכת ב־claude.ai.');
+  try { await dl.save({filename, data}); toast('הקובץ נשמר'); }
+  catch (e) { if (e?.code !== 'declined') toast(e?.code === 'rate_limited' ? 'יש כבר בקשת הורדה פתוחה. נסו שוב בעוד רגע.' : 'ההורדה נכשלה: ' + (e?.message || e?.code)); }
 }
 async function saveFile(aoa, base, fmtType, sheetName){
   const d = new Date(), stamp = `${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}`;
@@ -1116,8 +1278,8 @@ async function doExport(fmtType){
 async function downloadReport(id){
   const r = S.reports.find(x => x.id === id); if (!r) return;
   await loadReport(id); const d = S.rdata[id] || {};
-  const aoa = [ENTRY_HEAD, ...Object.entries(d).map(([sid, e]) => entryRow(r, S.roster[sid], e)).sort((a,b) => String(a[3]).localeCompare(String(b[3]), 'he'))];
-  return saveFile(aoa, `דוח ${fmtDate(r.uploadedAt).replace(/\//g,'-')}`, 'xlsx');
+  const list = Object.keys(d).map(k => S.roster[k]).filter(Boolean);
+  return mayaDownload(list, `דוח ${fmtDate(r.uploadedAt).replace(/\//g, '-')}`, s => evalStudent(s, d[s.id], false));
 }
 
 /* ---------- settings ---------- */
@@ -1127,7 +1289,7 @@ function vPrefs(){
   return `<div class="head"><div><h1>הגדרות</h1><p>יעדים, ספי חריגים, שנת לימוד, קישורים למאיה ולטריביו וניהול נתונים</p></div><button class="btn pri" data-act="save-prefs">שמירת הגדרות</button></div>
   <div class="panel"><h2>יעדי שעות לפי שכבה</h2><div class="tbl-wrap"><table><thead><tr><th>שכבה</th><th>חובה</th><th>הצטיינות</th><th>פוטנציאל</th></tr></thead><tbody>
     ${[10,11,12].map(g => { const t = tgt(g); return `<tr><td><b>${GR[g]}</b></td>${['req','exc','pot'].map(k => `<td><input type="number" min="0" id="t-${g}-${k}" data-tg="${g}" data-k="${k}" value="${t[k]}"></td>`).join('')}</tr>`; }).join('')}
-  </tbody></table></div><p class="small muted" style="margin:8px 0 0">היעדים נמדדים מול השעות המאושרות שנצברו בשנת השכבה. יעד שנקבע לכיתה או לתלמיד גובר על יעד החובה של השכבה.</p></div>
+  </tbody></table></div><p class="small muted" style="margin:8px 0 0"><b>סיים</b>: סך השעות בכל השנים הגיע לסכום יעדי החובה עד השכבה הנוכחית (בי״ב: 60+30+0 = 90). <b>מועמד להצטיינות</b>: בכל שנה מי׳ עד י״א השעות הגיעו ליעד ההצטיינות של אותה שכבה. <b>פוטנציאל</b>: בכל שנה השעות הגיעו ליעד הפוטנציאל. יעד מצטבר שנקבע לכיתה או לתלמיד גובר על סכום יעדי החובה.</p></div>
   <div class="grid g2">
     <div class="panel"><h2>ספי חריגים</h2><div class="grid g2">
       <label class="f">תוספת חריגה של שעות<input type="number" min="1" id="th-jump" data-th="jump" value="${th.jump}"></label>
@@ -1169,14 +1331,14 @@ function drawer(){
   const cl = classOf(s);
   return `<div class="drawer-bg" data-act="close-student"></div><aside class="drawer" role="dialog" aria-label="כרטיס תלמיד">
     <div class="row" style="justify-content:space-between"><h1>${esc(s.name)}</h1><button class="btn sm" data-act="close-student">סגירה</button></div>
-    <div class="row">${statusPill(c.status)}<span class="muted">${esc(s.cls)} · ${TRACKS[s.track]}${cl?.mmatz ? ` · ממ״צ ${esc(cl.mmatz)}` : ''} · דיווח אחרון ${fmtDate(c.lastAt)}</span></div>
+    <div class="row">${statusPill(c.status, c)}<span class="muted">${esc(s.cls)} · ${TRACKS[s.track]}${cl?.mmatz ? ` · ממ״צ ${esc(cl.mmatz)}` : ''} · דיווח אחרון ${fmtDate(c.lastAt)}</span></div>
     <div class="kv"><div class="kpi"><span class="l">מאושרות</span><span class="v">${fmt(c.a)}</span></div><div class="kpi"><span class="l">מדווחות</span><span class="v">${fmt(c.r)}</span></div>
       <div class="kpi"><span class="l">ממתינות</span><span class="v">${fmt(c.w)}</span></div><div class="kpi"><span class="l">נדחו</span><span class="v">${fmt(c.x)}</span></div>
       <div class="kpi"><span class="l">שינוי אחרון</span><span class="v" style="font-size:1rem;padding-top:8px">${deltaPill(c) || '—'}</span></div>
       <div class="kpi"><span class="l">רצף ללא שינוי</span><span class="v">${c.streak}</span></div></div>
     <div class="panel"><h3 style="margin-bottom:8px">שעות לפי שנת לימוד</h3><div class="tbl-wrap"><table><thead><tr><th>שנה עברית</th><th>שנה לועזית</th><th>שכבה</th><th class="n">שעות</th><th class="n">חסרות לחובה</th><th class="n">חסרות להצטיינות</th></tr></thead><tbody>
       ${years.map(y => { const g = gradeInYear(s, y), h = hoursForSY(s, y), m = missFor(s, g, h); return `<tr><td>${syLabel(y)}</td><td>${y+1}</td><td>${GR[g]}</td><td class="n"><b>${fmt(h)}</b></td><td class="n">${h == null ? '—' : fmt(m.req)}</td><td class="n">${h == null ? '—' : fmt(m.exc)}</td></tr>`; }).join('')}
-    </tbody></table></div><p class="small muted" style="margin:6px 0 0">יעד חובה אישי: ${fmt(c.req)} שעות בשנת השכבה הנוכחית</p></div>
+    </tbody></table></div><p class="small muted" style="margin:6px 0 0">סה״כ ${fmt(c.total)} שעות מתוך יעד מצטבר של ${fmt(c.req)}${c.missExc ? ` · חסרות ${fmt(c.missExc)} להצטיינות` : ''}</p></div>
     <div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>היסטוריית דיווחים (${tl.length})</h3>${S.allLoaded ? '' : '<button class="btn sm" data-act="load-all">טעינת כל ההיסטוריה</button>'}</div>
       ${tl.length ? `<div class="tbl-wrap tall"><table><thead><tr><th>תאריך דיווח</th><th>כיתה</th><th>מקומות</th><th class="n">מדווחות</th><th class="n">מאושרות</th><th class="n">ממתינות</th><th class="n">נדחו</th></tr></thead><tbody>${tl.slice().reverse().map(r => { const e = S.rdata[r.id][s.id]; return `<tr><td class="num">${fmtDate(r.uploadedAt)}</td><td>${esc(e.c || '')}</td><td class="wrap">${esc((e.pl || []).join(', '))}</td><td class="n">${fmt(e.r)}</td><td class="n">${fmt(e.a)}</td><td class="n">${fmt(e.w)}</td><td class="n">${fmt(e.x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">אין דיווחים</p>'}</div>
     <div class="panel grid g2"><h3 style="grid-column:1/-1">פרטים</h3>
@@ -1185,7 +1347,7 @@ function drawer(){
       <label class="f" style="grid-column:1/-1">שם מלא (משמש להתאמה בין דוחות)<input type="text" id="st-name" value="${esc(s.name)}"></label>
       <label class="f">כיתה<input type="text" id="st-cls" value="${esc(s.cls)}" placeholder="לדוגמה י״א 2"></label>
       <label class="f">מסלול<select id="st-track">${Object.entries(TRACKS).map(([k,v]) => `<option value="${k}"${s.track===k?' selected':''}>${v}</option>`).join('')}</select></label>
-      <label class="f">יעד שעות אישי<input type="number" min="0" id="st-target" value="${esc(s.target ?? '')}" placeholder="${effReq({...s, target:null})}"></label>
+      <label class="f">יעד שעות מצטבר אישי<input type="number" min="0" id="st-target" value="${esc(s.target ?? '')}" placeholder="${effReq({...s, target:null})}"></label>
       <label class="f">מקומות התנדבות (מופרדים בפסיק)<input type="text" id="st-places" list="pl-list" value="${esc(placesText(s))}"><datalist id="pl-list">${placeNames.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
       <label class="f" style="grid-column:1/-1">הערות<input type="text" id="st-note" value="${esc(s.note||'')}"></label>
       <div class="row" style="grid-column:1/-1;justify-content:space-between"><button class="btn pri" data-act="save-student">שמירת פרטים</button>${confirmBtn('st:'+s.id,'מחיקת תלמיד','del-student')}</div>
@@ -1196,6 +1358,8 @@ function drawer(){
 const A = {
   arm: t => { S.ui.confirm = t.dataset.key; render(); clearTimeout(A.armT); A.armT = setTimeout(() => { S.ui.confirm = null; render(); }, 5000); },
   demo: () => loadDemo(),
+  'nav-open': () => { S.ui.navOpen = true; render(); },
+  'nav-close': () => { S.ui.navOpen = false; render(); },
   'exit-demo': () => location.reload(),
   'open-student': t => { S.ui.student = t.dataset.id; S.ui.confirm = null; render(); },
   'close-student': () => { S.ui.student = null; render(); },
@@ -1215,7 +1379,7 @@ const A = {
   anom: t => { S.ui.anom = t.dataset.v; render(); },
   excg: t => { S.ui.excGrade = t.dataset.v; render(); },
   'exc-all': t => { S.ui.excAll = t.checked; render(); },
-  'exc-dl': t => { const cols = expColumns().flatMap(g => g[1]).filter(c => ['name','grade','cls','track','hy','app','missReq','missExc','status', ...FIXED_KEYS].includes(c[0])); return saveFile(tableAoa(cols, excList()), 'פוטנציאל להצטיינות', t.dataset.f); },
+  'exc-dl': () => mayaDownload(excList(), 'פוטנציאל להצטיינות'),
   'imp-cancel': () => { S.ui.imp = null; S.ui.impMsg = null; render(); },
   'imp-go': () => commitImport(),
   'imp-row': t => { const ri = +t.dataset.ri; t.checked ? S.ui.imp.excluded.delete(ri) : S.ui.imp.excluded.add(ri); render(); },
@@ -1223,8 +1387,8 @@ const A = {
   'imp-fuzzy': t => { S.ui.imp.fz[+t.dataset.ri] = t.checked; render(); },
   'del-report': async t => { const m = S.reports.find(r => r.id === t.dataset.id); S.ui.confirm = null; if (m) { await P.deleteReport(m); toast('הדוח נמחק'); dirty(); } },
   'dl-report': t => downloadReport(t.dataset.id),
-  'new-place': () => { S.ui.placeEdit = {id: uid('p'), name:'', address:'', contact:'', phone:'', notes:''}; render(); },
-  'adopt-place': t => { S.ui.placeEdit = {id: uid('p'), name: t.dataset.v, address:'', contact:'', phone:'', notes:''}; render(); },
+  'new-place': () => { S.ui.placeEdit = {id: uid('p'), name:'', category:'', address:'', contact:'', phone:'', notes:''}; render(); },
+  'adopt-place': t => { S.ui.placeEdit = {id: uid('p'), name: t.dataset.v, category:'', address:'', contact:'', phone:'', notes:''}; render(); },
   'edit-place': t => { S.ui.placeEdit = clone(S.places[t.dataset.id]); render(); },
   'cancel-place': () => { S.ui.placeEdit = null; render(); },
   'save-place': async () => {
@@ -1253,6 +1417,28 @@ const A = {
   'exp-none': () => { S.ui.exp.picked = {}; render(); },
   'exp-col': t => { const x = S.ui.exp, set = new Set(x.cols || EXP_DEFAULT); t.checked ? set.add(t.dataset.k) : set.delete(t.dataset.k); x.cols = [...set]; render(); },
   'exp-dl': t => doExport(t.dataset.f),
+  'maya-dl': () => { const {list} = expRows(); const g = [...new Set(list.map(s => s.grade))]; return mayaDownload(list, g.length === 1 ? `דוח שעות התנדבות ${GR[g[0]]}` : 'דוח שעות התנדבות'); },
+  'list-pick': t => { S.ui.listKey = t.dataset.v; render(); },
+  'list-dl': () => { const g = placeGroups().find(x => x.key === S.ui.listKey); if (!g) return; let m = g.members; if (S.ui.listGrade) m = m.filter(s => s.grade === +S.ui.listGrade); return mayaDownload(m, `רשימת ${g.key}`); },
+  'list-new': async () => {
+    const name = document.getElementById('list-new-name').value.trim(); if (!name) return toast('יש להזין שם לרשימה');
+    if (!Object.values(S.places).some(p => p.name === name || p.category === name)) await P.savePlace({id: uid('p'), name, category:'', address:'', contact:'', phone:'', notes:''});
+    S.ui.listKey = name; toast(`הרשימה "${name}" נוצרה`); dirty();
+  },
+  'list-add': async () => {
+    const g = placeGroups().find(x => x.key === S.ui.listKey); if (!g) return;
+    const val = document.getElementById('list-add').value.trim(); if (!val) return toast('בחרו תלמיד/ה מהרשימה');
+    const s = students().find(x => `${x.name} (${x.cls})` === val) || students().find(x => normName(x.name) === normName(val));
+    if (!s) return toast('לא נמצא תלמיד בשם הזה');
+    const sel = document.getElementById('list-place'), place = sel ? sel.value : [...g.places][0];
+    s.places = [...new Set([...(s.places || []), place])];
+    if (!Object.values(S.places).some(p => p.name === place)) await P.savePlace({id: uid('p'), name: place, category:'', address:'', contact:'', phone:'', notes:''});
+    await P.saveRoster(); toast(`${s.name} נוסף/ה לרשימה`); dirty();
+  },
+  'list-remove': async t => {
+    const g = placeGroups().find(x => x.key === S.ui.listKey), s = S.roster[t.dataset.id]; S.ui.confirm = null; if (!g || !s) return;
+    s.places = (s.places || []).filter(p => !g.places.has(p)); await P.saveRoster(); toast(`${s.name} הוסר/ה מהרשימה`); dirty();
+  },
   'save-prefs': async () => {
     const st = clone(S.settings);
     document.querySelectorAll('[data-tg]').forEach(i => { (st.targets[i.dataset.tg] ||= {})[i.dataset.k] = Math.max(0, toNum(i.value)); });
@@ -1289,6 +1475,7 @@ document.addEventListener('input', e => {
   const t = e.target, u = S.ui;
   if (t.dataset.in === 'q') { u.q = t.value; render(); }
   else if (t.dataset.in === 'exp-q') { u.exp.q = t.value; render(); }
+  else if (t.dataset.in === 'listQ') { u.listQ = t.value; render(); }
   else if (t.dataset.cmp === 'text') { u.cmp.text = t.value; clearTimeout(A.cmpT); A.cmpT = setTimeout(render, 350); }
   else if (t.dataset.pl && u.placeEdit) u.placeEdit[t.dataset.pl] = t.value;
   else if (t.dataset.ce && u.classEdit) u.classEdit[t.dataset.ce] = t.value;
@@ -1305,6 +1492,7 @@ document.addEventListener('change', async e => {
   if (k === 'track') u.track = t.value;
   else if (k === 'trkGrade') u.trkGrade = t.value;
   else if (k === 'excTrack') u.excTrack = t.value;
+  else if (k === 'listGrade') u.listGrade = t.value;
   else if (k === 'cmp-group') u.cmp.group = t.value;
   else if (k === 'cmp-a') u.cmpA = t.value;
   else if (k === 'cmp-b') u.cmpB = t.value;
@@ -1321,7 +1509,8 @@ document.addEventListener('change', async e => {
   if (ev === 'dragover') d.classList.add('over'); else d.classList.remove('over');
   if (ev === 'drop' && e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
 }));
-window.addEventListener('hashchange', () => { S.ui.confirm = null; S.ui.student = null; render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { S.ui.confirm = null; S.ui.student = null; S.ui.navOpen = false; render(); window.scrollTo(0, 0); });
+document.addEventListener('toggle', e => { if (e.target && e.target.id === 'exp-custom') S.ui.expCustom = e.target.open; }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.ui.student) { S.ui.student = null; render(); } });
 
 /* ================= demo data (not saved) ================= */
