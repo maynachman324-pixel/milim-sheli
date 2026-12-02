@@ -512,11 +512,11 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'גרסה 15';
+const APP_VERSION = 'גרסה 16';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
-  ['home','סקירה'],['grades','שכבות'],['excellence','פוטנציאל'],['places','מקומות'],['lists','רשימות לפי מקום'],['tracking','מעקב חודשי'],['anomalies','חריגים'],
+  ['home','סקירה'],['grades','שכבות'],['places','מקומות'],['lists','רשימות לפי מקום'],['tracking','מעקב חודשי'],
   ['sep'],['export','ייצוא דוחות'],['import','העלאת דוח'],['compare','השוואת רשימות'],['sep'],['prefs','הגדרות']
 ];
 function shell(){
@@ -571,7 +571,7 @@ function vHome(){
     <div class="kpi"><span class="l">תלמידים</span><span class="v">${all.length.toLocaleString('he-IL')}</span><span class="s">${[10,11,12].map(g => `${GR[g]} ${all.filter(s=>s.grade===g).length}`).join(' · ')}</span></div>
     <div class="kpi"><span class="l">מועמדים להצטיינות</span><span class="v">${cnt.exc}</span><span class="s">${cnt.req} סיימו · ${cnt.below} חסרות שעות${cnt.track ? ` · ${cnt.track} במעקב (י׳)` : ''}</span></div>
     <div class="kpi"><span class="l">שינוי מהדוח הקודם</span><span class="v">${sumD > 0 ? '+' : ''}${fmt(sumD)}</span><span class="s">${ch.up} עלו · ${ch.down} ירדו · ${ch.same} ללא שינוי · ${ch.first} חדשים</span></div>
-    <div class="kpi"><span class="l">חריגים</span><span class="v">${an.jump.length+an.drop.length+an.gap.length+an.streak.length}</span><span class="s"><a href="#anomalies" class="linkish">${an.jump.length} תוספות · ${an.drop.length} ירידות · ${an.gap.length} פערים · ${an.streak.length} ללא שינוי</a></span></div>
+    <div class="kpi"><span class="l">דוחות שהועלו</span><span class="v">${S.reports.length}</span><span class="s">${L ? `אחרון: ${fmtDate(L.uploadedAt)}` : 'עדיין אין'}</span></div>
   </div>
   <div class="grid g2">
     <div class="panel"><h2>מצב השכבות מול היעדים</h2><div style="display:flex;flex-direction:column;gap:12px">${gradeRows}</div>
@@ -926,6 +926,28 @@ function parseRows(imp){
   }
   return rows;
 }
+/* a detailed report can list a student on several rows (one per activity or place); those rows are combined and their hours added up */
+function aggregateRows(raw){
+  const map = new Map(), out = [];
+  const add = (o, k, v) => { if (v != null) o[k] = round((o[k] || 0) + v); };
+  for (const r of raw) {
+    const k = normName(r.name) + '|' + (r.cls || '');
+    const t = map.get(k);
+    if (!t) { const c = {...r, places:[...r.places], e: JSON.parse(JSON.stringify(r.e)), rows: 1}; map.set(k, c); out.push(c); continue; }
+    t.rows++;
+    ['a','r','w','x'].forEach(f => add(t.e, f, r.e[f]));
+    ['ya','yr','g'].forEach(f => { if (r.e[f]) { t.e[f] = t.e[f] || {}; Object.entries(r.e[f]).forEach(([y, v]) => add(t.e[f], y, v)); } });
+    r.places.forEach(p => { if (!t.places.includes(p)) t.places.push(p); });
+    if (!t.track && r.track) t.track = r.track; if (!t.first && r.first) t.first = r.first; if (!t.last && r.last) t.last = r.last;
+  }
+  return out;
+}
+function rowsOf(imp){
+  const raw = parseRows(imp), names = raw.map(r => normName(r.name) + '|' + (r.cls || ''));
+  imp.dupRows = names.length - new Set(names).size;
+  if (imp.agg == null) imp.agg = imp.dupRows > 0 && imp.dupRows >= raw.length * 0.1;
+  return imp.agg ? aggregateRows(raw) : raw;
+}
 function matchRows(rows, imp){
   const idx = new Map(), add = (k, s) => { if (!k) return; if (!idx.has(k)) idx.set(k, []); idx.get(k).push(s); };
   Object.values(S.roster).forEach(s => { add(normName(s.name), s); if (s.first && s.last) add(normName(s.last + ' ' + s.first), s); });
@@ -1020,7 +1042,7 @@ function vImport(){
     <div class="panel" style="display:flex;flex-direction:column;gap:8px"><h2>אפשרות נוספת: העתקה והדבקה</h2>
       <p class="muted small" style="margin:0">אם בחירת הקובץ לא עובדת: פתחו את הקובץ ב־Excel, לחצו Ctrl+A ואז Ctrl+C, וחזרו לכאן ולחצו Ctrl+V בתיבה. הנתונים ייקלטו בדיוק כמו מקובץ.</p>
       <textarea id="paste-in" placeholder="הדביקו כאן את הטבלה מ־Excel" style="min-height:90px"></textarea></div>${importHistory()}`;
-  const rows = parseRows(imp), st = matchRows(rows, imp);
+  const rows = rowsOf(imp), st = matchRows(rows, imp);
   const active = rows.filter(r => !imp.excluded.has(r.ri));
   const fo = fieldOptions();
   const hasA = imp.map.includes('app'), hasName = imp.map.includes('name') || (imp.map.includes('first') && imp.map.includes('last'));
@@ -1042,7 +1064,8 @@ function vImport(){
     <div class="kpi"><span class="l">עמודות שזוהו</span><span class="v">${imp.map.filter(t => t !== 'ignore').length}</span><span class="s">${ycols.length ? `${ycols.length} עמודות שנים` : 'ללא עמודות שנים'}${gcols.length ? ` · ${gcols.length} לפי שכבה` : ''}</span></div>
   </div>
   ${!hasA ? '<div class="note warn">לא זוהתה עמודת שעות מאושרות. השעות המאושרות יחושבו מעמודות השנים או השכבות, ואם אין כאלה מהשעות המדווחות.</div>' : ''}
-  ${st.dupNames.length ? `<div class="note warn">שמות שמופיעים יותר מפעם אחת בקובץ: ${esc(st.dupNames.slice(0, 8).join(', '))}${st.dupNames.length > 8 ? '…' : ''}. בדקו אם להסיר שורה כפולה.</div>` : ''}
+  ${imp.dupRows ? `<div class="note ${imp.agg ? '' : 'warn'}"><label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" data-act="imp-agg" ${imp.agg ? 'checked' : ''}>לאחד שורות של אותו תלמיד ולסכום את השעות</label>
+    <div class="small" style="margin-top:4px">בקובץ יש ${imp.dupRows} שורות נוספות של תלמידים שכבר מופיעים בו (אותו שם ואותה כיתה). בדוח מפורט, שבו כל פעילות או מקום הם שורה נפרדת, צריך לאחד. ${imp.agg ? 'השורות מאוחדות.' : 'השורות לא מאוחדות, וכל שורה תיחשב תלמיד נפרד.'}</div></div>` : ''}
   ${st.fuzzy.length ? `<div class="panel"><h2>התאמות משוערות (${st.fuzzy.length})</h2><p class="muted small" style="margin:0 0 10px">שמות שלא נמצאה להם התאמה מדויקת אבל דומים לתלמיד קיים. אישור ההתאמה מונע כפילויות. בטלו סימון אם מדובר בתלמיד אחר. הבדל באות אחת לא מסומן מראש, כי לרוב מדובר בתלמיד אחר (למשל כהן ודהן).</p>
     <div class="tbl-wrap"><table><thead><tr><th>התאמה</th><th>שם בקובץ</th><th>כיתה בקובץ</th><th>תלמיד במערכת</th><th>כיתה במערכת</th><th>סוג הדמיון</th></tr></thead><tbody>
     ${st.fuzzy.map(f => `<tr><td><input type="checkbox" data-act="imp-fuzzy" data-ri="${f.row.ri}" ${f.on?'checked':''} aria-label="אישור התאמה"></td><td>${esc(f.row.name)}</td><td>${esc(f.row.cls)}</td><td>${esc(f.s.name)}</td><td>${esc(f.s.cls)}</td><td><span class="pill p-warn">${SIM_LABEL[f.sim]}</span></td></tr>`).join('')}</tbody></table></div></div>` : ''}
@@ -1062,7 +1085,7 @@ async function commitImport(){
   imp.busy = true; imp.step = 'מכין את הנתונים…'; render();
   await new Promise(r => setTimeout(r, 30));
   try {
-    const all = parseRows(imp); matchRows(all, imp); const rows = all.filter(r => !imp.excluded.has(r.ri));
+    const all = rowsOf(imp); matchRows(all, imp); const rows = all.filter(r => !imp.excluded.has(r.ri));
     const entries = {}, now = Date.now(); let tA = 0, tR = 0, created = 0, matched = 0, fuzzy = 0, zero = 0;
     for (const row of rows) {
       let s = row.sid && S.roster[row.sid];
@@ -1237,7 +1260,7 @@ function vExport(){
   const first = plan[0], yrs = []; if (first) for (let g = 10; g <= first.g; g++) yrs.push(g);
   const sheets = plan.flatMap(p => [`כל תלמידי ${GR[p.g]}`, ...p.classes, ...(hoursOnlyGrade(p.g) || noExcGrade(p.g) ? [] : ['מועמדים למצוינות' + (plan.length > 1 ? ' ' + GR[p.g] : '')])]);
   const ho = first ? hoursOnlyGrade(first.g) : false;
-  return `<div class="head"><div><h1>ייצוא דוחות</h1><p>קובץ Excel בפורמט הדוח של בית הספר, עם הנתונים העדכניים</p></div>
+  return `<div class="head"><div><h1>ייצוא דוחות</h1><p>תמיד באותו פורמט ועיצוב של דוח בית הספר, לא משנה באיזה פורמט הועלה הדוח ממאיה</p></div>
     <button class="btn pri" data-act="maya-dl" ${list.length?'':'disabled'}>הורדת Excel</button></div>
   <div class="grid g2">
     <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>1. תלמידים</h2>
@@ -1512,7 +1535,8 @@ const A = {
   'imp-cancel': () => { S.ui.imp = null; S.ui.impMsg = null; render(); },
   'imp-go': () => commitImport(),
   'imp-row': t => { const ri = +t.dataset.ri; t.checked ? S.ui.imp.excluded.delete(ri) : S.ui.imp.excluded.add(ri); render(); },
-  'imp-all': t => { const imp = S.ui.imp; if (t.checked) imp.excluded.clear(); else parseRows(imp).forEach(r => imp.excluded.add(r.ri)); render(); },
+  'imp-all': t => { const imp = S.ui.imp; if (t.checked) imp.excluded.clear(); else rowsOf(imp).forEach(r => imp.excluded.add(r.ri)); render(); },
+  'imp-agg': t => { S.ui.imp.agg = t.checked; S.ui.imp.excluded.clear(); render(); },
   'imp-fuzzy': t => { S.ui.imp.fz[+t.dataset.ri] = t.checked; render(); },
   'del-report': async t => { const m = S.reports.find(r => r.id === t.dataset.id); S.ui.confirm = null; if (m) { await P.deleteReport(m); toast('הדוח נמחק'); dirty(); } },
   'dl-report': t => downloadReport(t.dataset.id),
