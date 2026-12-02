@@ -512,7 +512,7 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'גרסה 23';
+const APP_VERSION = 'גרסה 24';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
@@ -797,22 +797,34 @@ function mzErrorHtml(e){
   }[e.code] || 'לא הצלחתי לקרוא את הקובץ כרגע. מוצג המצב האחרון שנשמר.';
   return `<div class="note warn row" style="justify-content:space-between"><span>${esc(fix)}</span>${['approval_required','not_in_manifest','server_unavailable','upstream_error','tool_error','no_content','parse'].includes(e.code) || !e.code ? '<button class="btn sm" data-act="mz-refresh">ניסיון חוזר</button>' : ''}</div>`;
 }
+/* in י״ב only students who are candidates for excellence must have a placement; the rest of the grade is not required */
+function mzRosterOf(s){
+  if (!mzRosterOf.map || mzRosterOf.ver !== S.roster) { mzRosterOf.ver = S.roster; mzRosterOf.map = new Map(); Object.values(S.roster).forEach(r => { mzRosterOf.map.set(normName(r.name) + '|' + r.cls, r); if (!mzRosterOf.map.has(normName(r.name))) mzRosterOf.map.set(normName(r.name), r); }); }
+  return mzRosterOf.map.get(normName(s.name) + '|' + s.cls) || mzRosterOf.map.get(normName(s.name)) || null;
+}
+function mzEff(s){
+  const rs = mzRosterOf(s);
+  if (s.grade === 12 && !s.hdrRow) {
+    const st = rs && S.C[rs.id] ? S.C[rs.id].status : null;
+    if (st && st !== 'exc') return {rs, reasons: [], notReq: true};
+  }
+  return {rs, reasons: s.reasons, notReq: false};
+}
 function vMamatz(){
   setTimeout(mzStart, 0);
   const u = S.ui, snap = S.mz.snap, all = snap ? snap.students : [];
-  const byRoster = new Map(Object.values(S.roster).map(s => [normName(s.name), s]));
-  let base = all;
+  let base = all.map(s => { const e = mzEff(s); return {...s, reasons: e.reasons, notReq: e.notReq, rs: e.rs}; });
   if (u.mzGrade) base = base.filter(s => s.grade === +u.mzGrade);
   const clsList = [...new Set(base.map(s => s.cls).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he', {numeric:true}));
   if (u.mzCls && !clsList.includes(u.mzCls)) u.mzCls = '';
   if (u.mzCls) base = base.filter(s => s.cls === u.mzCls);
-  const flagged = base.filter(s => s.reasons.length), hdrRows = base.filter(s => s.hdrRow);
+  const flagged = base.filter(s => s.reasons.length), hdrRows = base.filter(s => s.hdrRow), notReq = base.filter(s => s.notReq);
   const f = u.mzCat || 'flag';
-  let m = f === 'all' ? base : f === 'flag' ? flagged : f === 'hdr' ? hdrRows : base.filter(s => s.reasons.includes(f));
+  let m = f === 'all' ? base : f === 'flag' ? flagged : f === 'hdr' ? hdrRows : f === 'notreq' ? notReq : base.filter(s => s.reasons.includes(f));
   const q = normName(u.mzQ || ''); if (q) m = m.filter(s => normName(s.name).includes(q) || normName(s.place).includes(q));
   m = m.slice().sort((a, b) => (a.cls || '').localeCompare(b.cls || '', 'he', {numeric:true}) || a.last.localeCompare(b.last, 'he'));
   const chip = (k, l, n) => `<button class="chip" data-act="mz-cat" data-v="${k}" aria-pressed="${f === k}">${l} <span class="num">${n}</span></button>`;
-  const reasonPill = s => s.hdrRow ? '<span class="pill p-none">אין נתונים (שורת כותרות)</span>' : s.reasons.map(r => `<span class="pill ${r === 'noplace' ? 'p-down' : 'p-warn'}">${MZ_CATS.find(c => c[0] === r)[1]}</span>`).join(' ') || '<span class="pill p-up">תקין</span>';
+  const reasonPill = s => s.hdrRow ? '<span class="pill p-none">אין נתונים (שורת כותרות)</span>' : s.notReq ? '<span class="pill p-same">לא נדרש (י״ב, לא מועמד)</span>' : s.reasons.map(r => `<span class="pill ${r === 'noplace' ? 'p-down' : 'p-warn'}">${MZ_CATS.find(c => c[0] === r)[1]}</span>`).join(' ') || '<span class="pill p-up">תקין</span>';
   return `<div class="head"><div><h1>דיווחי ממצים</h1><p>${snap ? `מתוך קובץ הדיווח המשותף בדרייב · ${S.mz.live ? 'מעודכן' : 'מצב אחרון שנשמר'}: ${fmtDT(snap.fetchedAt)}` : 'קובץ הדיווח המשותף של הממצים בדרייב'} · מתרענן כל 10 דקות כשהמסך פתוח</p></div>
     <div class="row"><button class="btn" data-act="mz-refresh" ${S.mz.busy ? 'disabled' : ''}>${S.mz.busy ? 'קורא את הקובץ…' : 'רענון עכשיו'}</button><button class="btn pri" data-act="mz-dl" ${m.length ? '' : 'disabled'}>ייצוא Excel</button></div></div>
   ${mzErrorHtml(S.mz.err)}
@@ -822,23 +834,24 @@ function vMamatz(){
     <div class="row"><select id="mz-cls" data-ch="mzCls"><option value="">כל הכיתות</option>${clsList.map(c => `<option${c === u.mzCls ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
     <input type="search" id="mz-q" data-in="mzQ" placeholder="חיפוש שם או מקום" value="${esc(u.mzQ || '')}"></div>
   </div>
-  <div class="chips">${chip('flag', 'צריכים טיפול', flagged.length)}${MZ_CATS.map(([k, l]) => chip(k, l, base.filter(s => s.reasons.includes(k)).length)).join('')}${chip('all', 'כל התלמידים', base.length)}${hdrRows.length ? chip('hdr', 'בלי נתונים (שורת כותרות)', hdrRows.length) : ''}</div>
+  <div class="chips">${chip('flag', 'צריכים טיפול', flagged.length)}${MZ_CATS.map(([k, l]) => chip(k, l, base.filter(s => s.reasons.includes(k)).length)).join('')}${notReq.length ? chip('notreq', 'י״ב שאינם מועמדים (לא נדרש)', notReq.length) : ''}${chip('all', 'כל התלמידים', base.length)}${hdrRows.length ? chip('hdr', 'בלי נתונים (שורת כותרות)', hdrRows.length) : ''}</div>
+  ${(!u.mzGrade || u.mzGrade == 12) ? '<div class="note small">בשכבת י״ב רק מי שמועמד/ת להצטיינות צריך/ה מקום התנדבות. שאר תלמידי י״ב לא נספרים כ"צריכים טיפול". הסטטוס נלקח מדוח השעות האחרון שהועלה.</div>' : ''}
   ${hdrRows.length && f !== 'hdr' ? `<div class="note small">ב־${hdrRows.length} גיליונות כיתה, השורה של התלמיד הראשון משמשת גם כשורת הכותרות (מקום התנדבות, מצב פעילות…), ולכן אין לו נתונים. הם לא נספרים כ"צריכים טיפול". כדי לתקן, צריך להוסיף בקובץ שורת כותרות נפרדת מעל התלמיד הראשון.</div>` : ''}
   ${!m.length ? '<div class="panel empty">אין תלמידים בקטגוריה הזו.</div>' : `<div class="tbl-wrap"><table><thead><tr><th>שם התלמיד</th><th>כיתה</th><th>ממ״צ</th><th>מקום התנדבות</th><th>מצב פעילות</th><th>מה צריך</th><th>חודש הדיווח</th><th>חסם או הערה</th></tr></thead><tbody>
-    ${m.map(s => { const rs = byRoster.get(normName(s.name)); return `<tr><td>${rs ? nameBtn(rs) : esc(s.name)}</td><td>${esc(s.cls)}</td><td>${esc(s.mamatz)}</td><td>${esc(s.place) || '<span class="muted">—</span>'}</td><td>${esc(s.status) || '<span class="muted">—</span>'}</td><td>${reasonPill(s)}</td><td>${esc(s.month) || '<span class="muted">—</span>'}</td><td class="wrap">${esc(s.note)}</td></tr>`; }).join('')}
+    ${m.map(s => { const rs = s.rs; return `<tr><td>${rs ? nameBtn(rs) : esc(s.name)}</td><td>${esc(s.cls)}</td><td>${esc(s.mamatz)}</td><td>${esc(s.place) || '<span class="muted">—</span>'}</td><td>${esc(s.status) || '<span class="muted">—</span>'}</td><td>${reasonPill(s)}</td><td>${esc(s.month) || '<span class="muted">—</span>'}</td><td class="wrap">${esc(s.note)}</td></tr>`; }).join('')}
   </tbody></table></div>`}`}`;
 }
 async function mzDownload(){
   const u = S.ui, all = (S.mz.snap || {}).students || [];
-  let m = all; if (u.mzGrade) m = m.filter(s => s.grade === +u.mzGrade); if (u.mzCls) m = m.filter(s => s.cls === u.mzCls);
-  const f = u.mzCat || 'flag'; m = f === 'all' ? m : f === 'flag' ? m.filter(s => s.reasons.length) : f === 'hdr' ? m.filter(s => s.hdrRow) : m.filter(s => s.reasons.includes(f));
+  let m = all.map(s => { const e = mzEff(s); return {...s, reasons: e.reasons, notReq: e.notReq}; }); if (u.mzGrade) m = m.filter(s => s.grade === +u.mzGrade); if (u.mzCls) m = m.filter(s => s.cls === u.mzCls);
+  const f = u.mzCat || 'flag'; m = f === 'all' ? m : f === 'flag' ? m.filter(s => s.reasons.length) : f === 'hdr' ? m.filter(s => s.hdrRow) : f === 'notreq' ? m.filter(s => s.notReq) : m.filter(s => s.reasons.includes(f));
   m = m.slice().sort((a, b) => (a.cls || '').localeCompare(b.cls || '', 'he', {numeric:true}) || a.last.localeCompare(b.last, 'he'));
   await needLib('ExcelJS');
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('תלמידים');
   const font = {name:'Carlito', size:11}, border = {top:{style:'thin'}, left:{style:'thin'}, bottom:{style:'thin'}, right:{style:'thin'}};
   const head = ['שם פרטי','שם משפחה','כיתה','ממ״צ','מקום התנדבות','מצב פעילות','מה צריך','חודש הדיווח','חסם או הערה'];
   const hr = ws.addRow(head); hr.height = 33.95; hr.eachCell(c => { c.font = {...font, bold:true}; c.fill = {type:'pattern', pattern:'solid', fgColor:{argb:MAYA_C.head}}; c.border = border; c.alignment = {horizontal:'center', vertical:'center'}; });
-  m.forEach(s => { const r = ws.addRow([s.first, s.last, mayaClass(s), s.mamatz, s.place, s.status, s.hdrRow ? 'אין נתונים' : s.reasons.map(x => MZ_CATS.find(c => c[0] === x)[1]).join(', '), s.month, s.note]); r.height = 20.1; r.eachCell({includeEmpty:true}, c => { c.font = font; c.border = border; c.alignment = {horizontal:'center', vertical:'center', wrapText:true}; }); });
+  m.forEach(s => { const r = ws.addRow([s.first, s.last, mayaClass(s), s.mamatz, s.place, s.status, s.hdrRow ? 'אין נתונים' : s.notReq ? 'לא נדרש' : s.reasons.map(x => MZ_CATS.find(c => c[0] === x)[1]).join(', '), s.month, s.note]); r.height = 20.1; r.eachCell({includeEmpty:true}, c => { c.font = font; c.border = border; c.alignment = {horizontal:'center', vertical:'center', wrapText:true}; }); });
   [16,16,10,22,24,16,24,14,30].forEach((w, i) => ws.getColumn(i + 1).width = w);
   ws.views = [{state:'frozen', xSplit:0, ySplit:1, topLeftCell:'A2'}];
   const d = new Date();
