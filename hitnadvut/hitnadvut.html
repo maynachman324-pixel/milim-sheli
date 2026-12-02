@@ -267,7 +267,7 @@ const use = n => (window.claude && window.claude.use) ? window.claude.use(n).cat
 
 /* ================= state ================= */
 const S = {
-  phase:'loading', demo:false, db:null, dl:null,
+  phase:'loading', demo:false, db:null, dl:null, mz:{snap:null, live:false, err:null, busy:false},
   roster:{}, reports:[], rdata:{}, places:{}, lists:{}, classes:{}, aliases:{}, settings:clone(DEFAULT_SETTINGS),
   chunkJson:{}, C:{}, L:null, allLoaded:false,
   ui:{ cls:'', track:'', q:'', sort:'name', dir:1, sel:{}, student:null, confirm:null, classEdit:null,
@@ -512,11 +512,11 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'גרסה 22';
+const APP_VERSION = 'גרסה 23';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
-  ['home','סקירה'],['grades','שכבות'],['places','מקומות'],['lists','רשימות לפי מקום'],['tracking','מעקב חודשי'],
+  ['home','סקירה'],['grades','שכבות'],['places','מקומות'],['lists','רשימות לפי מקום'],['mamatz','דיווחי ממצים'],['tracking','מעקב חודשי'],
   ['sep'],['reports-12','ייצוא והעלאת דוח י״ב'],['reports-11','ייצוא והעלאת דוח י״א'],['reports-10','ייצוא והעלאת דוח י׳'],['sep'],['compare','השוואת רשימות'],['sep'],['prefs','הגדרות']
 ];
 function shell(){
@@ -534,7 +534,7 @@ function shell(){
     + (maya ? `<a class="ext" href="${esc(maya)}" target="_blank" rel="noopener noreferrer">מערכת מאיה ↗</a>` : `<a class="ext" href="#prefs">קישור למערכת מאיה</a>`)
     + (tribu ? `<a class="ext" href="${esc(tribu)}" target="_blank" rel="noopener noreferrer">טריביו ↗</a>` : '');
   const views = {home:vHome, grades:vGrades, grade:vGrade, places:vPlaces, tracking:vTracking, anomalies:vAnomalies,
-    import:() => vReports(12, 'up'), compare:vCompare, lists:vLists, excellence:vExcellence, export:() => vReports(12, 'down'), prefs:vPrefs,
+    import:() => vReports(12, 'up'), compare:vCompare, lists:vLists, mamatz:vMamatz, excellence:vExcellence, export:() => vReports(12, 'down'), prefs:vPrefs,
     'reports-12':() => vReports(12), 'reports-11':() => vReports(11), 'reports-10':() => vReports(10)};
   const body = (views[r] || vHome)();
   return `<div class="app"><main><div class="wrap">${S.demo ? `<div class="demo"><span>מצב הדגמה: הנתונים כאן לדוגמה בלבד ואינם נשמרים.</span>${S.db ? '<button class="btn sm" data-act="exit-demo">יציאה מההדגמה</button>' : ''}</div>` : ''}${S.ui.busy ? `<div class="note">${esc(S.ui.busy)}</div>` : ''}${S.ui.fatal ? `<div class="note err row" style="justify-content:space-between"><span dir="auto">אירעה שגיאה: ${esc(S.ui.fatal)} · ${APP_VERSION}</span><button class="btn sm" data-act="clear-fatal">סגירה</button></div>` : ''}${body}</div></main>
@@ -692,6 +692,158 @@ function vPlaces(){
   ${sel ? `<div class="panel"><h2>תלמידים ב${esc(sel)} (${members.length})</h2>${members.length ? `<div class="tbl-wrap"><table><thead><tr><th>שם</th><th>כיתה</th><th>מסלול</th><th class="n">מאושרות</th><th>סטטוס</th></tr></thead><tbody>${members.map(s => `<tr><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]}</td><td class="n">${fmt(S.C[s.id].a)}</td><td>${statusPill(S.C[s.id].status, S.C[s.id])}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">אין תלמידים משויכים.</p>'}</div>` : ''}`;
 }
 
+/* ---------- the ממ״צים' shared monthly report (an Excel file in Google Drive, read through the viewer's Google Drive connector) ---------- */
+const MZ_FILE_DEFAULT = '1uZccjNYMkqSntY7EuOYYx4T_RMpN0h0z';
+const mzFileId = () => S.settings.mamatzFileId || MZ_FILE_DEFAULT;
+const MZ_MONTHS = {ינואר:1, פברואר:2, מרץ:3, אפריל:4, מאי:5, יוני:6, יולי:7, אוגוסט:8, ספטמבר:9, אוקטובר:10, נובמבר:11, דצמבר:12};
+const MZ_HDR = ['מקום התנדבות', 'מצב פעילות', 'שעות בחודש', 'חסם או הערה'];
+const MZ_CATS = [['noplace','ללא מקום התנדבות'], ['clarify','דורש בירור'], ['search','מחפש מקום'], ['stopped','הפסיק'], ['notyet','טרם התחיל']];
+function mzStatusCat(t){
+  const s = String(t || '').replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  if (/בירור/.test(s)) return 'clarify';
+  if (/מחפ/.test(s)) return 'search';
+  if (/הפסיק/.test(s)) return 'stopped';
+  if (/טרם/.test(s)) return 'notyet';
+  if (/^פעיל/.test(s)) return 'active';
+  return 'other';
+}
+function parseMamatz(wb){
+  const out = [];
+  for (const name of wb.SheetNames) {
+    const grid = XLSX.utils.sheet_to_json(wb.Sheets[name], {header:1, defval:'', raw:true});
+    let hr = -1, months = [];
+    for (let r = 0; r < Math.min(grid.length, 6); r++) {
+      const ms = [];
+      (grid[r] || []).forEach((v, c) => { const m = String(v).match(/(ינואר|פברואר|מרץ|אפריל|מאי|יוני|יולי|אוגוסט|ספטמבר|אוקטובר|נובמבר|דצמבר)\s*(\d{4})/); if (m) ms.push({c, label: m[1] + ' ' + m[2], key: +m[2] * 100 + MZ_MONTHS[m[1]]}); });
+      if (ms.length) { hr = r; months = ms; break; }
+    }
+    if (hr < 0) continue;
+    const sm = name.replace(/["'״׳]/g, '').match(/^(יב|יא|י)\s*(\d+)\s*(.*)$/);
+    const sheetCls = sm ? parseClass(sm[1] + ' ' + sm[2]) : null, mamatz = sm ? sm[3].replace(/_/g, "'").trim() : '';
+    const cell = v => { const t = String(v ?? '').trim(); return MZ_HDR.includes(t) ? '' : t; };
+    for (let r = hr + 1; r < grid.length; r++) {
+      const row = grid[r] || [], first = String(row[0] ?? '').trim(), last = String(row[1] ?? '').trim();
+      if ((!first && !last) || first === 'שם פרטי' || MZ_HDR.includes(first)) continue;
+      const hdrRow = months.some(m => String(row[m.c] ?? '').trim() === 'מקום התנדבות');
+      const pc = parseClass(row[2]) || sheetCls;
+      let cur = null;
+      if (!hdrRow) for (const m of months) {
+        const e = {month: m.label, key: m.key, place: cell(row[m.c]), status: cell(row[m.c + 1]), hours: toNum(row[m.c + 2]) || 0, note: cell(row[m.c + 3])};
+        if ((e.place || e.status) && (!cur || e.key > cur.key)) cur = e;
+      }
+      const st = {first, last, name: [first, last].filter(Boolean).join(' '), cls: pc ? pc.label : '', grade: pc ? pc.grade : null, mamatz,
+        place: cur ? cur.place : '', status: cur ? cur.status : '', month: cur ? cur.month : '', note: cur ? cur.note : '', hdrRow};
+      st.cat = mzStatusCat(st.status);
+      st.reasons = hdrRow ? [] : [...(!st.place ? ['noplace'] : []), ...(['clarify','search','stopped','notyet'].includes(st.cat) ? [st.cat] : [])];
+      out.push(st);
+    }
+  }
+  return out;
+}
+function blobFromResult(res){
+  const isB64 = v => typeof v === 'string' && v.length > 200 && /^[A-Za-z0-9+/=\s]+$/.test(v.slice(0, 400));
+  for (const b of (res && res.content) || []) { const r = b.resource || b; for (const v of [r.blob, r.data, b.data, r.text]) if (isB64(v)) return v; }
+  const p = res && res.payload;
+  if (isB64(p)) return p;
+  if (p && typeof p === 'object') for (const k of ['content','data','blob','base64','fileContent']) if (isB64(p[k])) return p[k];
+  return null;
+}
+async function mzOnData(res){
+  try {
+    const b64 = blobFromResult(res);
+    if (!b64) { S.mz.err = {code:'no_content'}; return render(); }
+    await needLib('XLSX');
+    const students = parseMamatz(XLSX.read(b64.replace(/\s/g, ''), {type:'base64'}));
+    if (!students.length) { S.mz.err = {code:'parse'}; return render(); }
+    S.mz.err = null; S.mz.live = true;
+    const js = JSON.stringify(students);
+    if (js !== S.mz.lastJs) {
+      S.mz.lastJs = js; S.mz.snap = {fetchedAt: (res.cache && res.cache.storedAt) || Date.now(), fileId: mzFileId(), students};
+      if (live()) W(() => S.db.doc('school/mamatz').set(S.mz.snap)).catch(() => {});
+    }
+  } catch (e) { S.mz.err = {code:'parse', message: e && e.message}; }
+  render();
+}
+async function mzStart(){
+  if (S.mz.started || S.demo) return;
+  S.mz.started = true;
+  const mcp = await use('mcp');
+  if (!mcp) { S.mz.err = {code:'no_mcp'}; return render(); }
+  S.mz.mcp = mcp;
+  S.mz.unwatch = mcp.watchTool('Google Drive', 'download_file_content', {fileId: mzFileId()},
+    ev => { if (ev.type === 'data') mzOnData(ev.result); else { S.mz.err = ev.error; render(); } },
+    {refetchInterval: 600000, cache: {staleTime: 60000, gcTime: 3600000}});
+}
+async function mzRefresh(){
+  if (!S.mz.mcp) { S.mz.started = false; await mzStart(); if (!S.mz.mcp) return; }
+  S.mz.busy = true; render();
+  try { await mzOnData(await S.mz.mcp.callTool('Google Drive', 'download_file_content', {fileId: mzFileId()}, {cache: {refresh: true, staleTime: 60000, gcTime: 3600000}})); }
+  catch (e) { S.mz.err = e; }
+  finally { S.mz.busy = false; render(); }
+}
+function mzErrorHtml(e){
+  if (!e) return '';
+  const fix = {
+    server_not_connected: 'כדי לקרוא את קובץ הממצים צריך לחבר את Google Drive: ב־claude.ai ← הגדרות ← מחברים.',
+    needs_reauth: 'החיבור ל־Google Drive פג. חברו אותו מחדש ב־claude.ai ← הגדרות ← מחברים.',
+    approval_required: 'צריך לאשר למערכת לקרוא את הקובץ מ־Google Drive.',
+    not_in_manifest: 'הגישה ל־Google Drive לא אושרה לדף הזה. אפשר לאשר אותה מתפריט ההרשאות של הדף.',
+    selection_required: 'יש יותר מחיבור אחד ל־Google Drive. בחרו אחד בהודעה של claude.ai.',
+    no_mcp: 'בתצוגה הזו אין גישה ל־Google Drive. פתחו את המערכת ב־claude.ai.',
+    tool_error: 'Google Drive לא החזיר את הקובץ. ודאו שלחשבון שלכם יש גישה לקובץ, ושהקישור בהגדרות נכון.',
+    no_content: 'הקובץ התקבל בלי תוכן שאפשר לקרוא.',
+    parse: 'לא הצלחתי לקרוא את המבנה של הקובץ.'
+  }[e.code] || 'לא הצלחתי לקרוא את הקובץ כרגע. מוצג המצב האחרון שנשמר.';
+  return `<div class="note warn row" style="justify-content:space-between"><span>${esc(fix)}</span>${['approval_required','not_in_manifest','server_unavailable','upstream_error','tool_error','no_content','parse'].includes(e.code) || !e.code ? '<button class="btn sm" data-act="mz-refresh">ניסיון חוזר</button>' : ''}</div>`;
+}
+function vMamatz(){
+  setTimeout(mzStart, 0);
+  const u = S.ui, snap = S.mz.snap, all = snap ? snap.students : [];
+  const byRoster = new Map(Object.values(S.roster).map(s => [normName(s.name), s]));
+  let base = all;
+  if (u.mzGrade) base = base.filter(s => s.grade === +u.mzGrade);
+  const clsList = [...new Set(base.map(s => s.cls).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he', {numeric:true}));
+  if (u.mzCls && !clsList.includes(u.mzCls)) u.mzCls = '';
+  if (u.mzCls) base = base.filter(s => s.cls === u.mzCls);
+  const flagged = base.filter(s => s.reasons.length), hdrRows = base.filter(s => s.hdrRow);
+  const f = u.mzCat || 'flag';
+  let m = f === 'all' ? base : f === 'flag' ? flagged : f === 'hdr' ? hdrRows : base.filter(s => s.reasons.includes(f));
+  const q = normName(u.mzQ || ''); if (q) m = m.filter(s => normName(s.name).includes(q) || normName(s.place).includes(q));
+  m = m.slice().sort((a, b) => (a.cls || '').localeCompare(b.cls || '', 'he', {numeric:true}) || a.last.localeCompare(b.last, 'he'));
+  const chip = (k, l, n) => `<button class="chip" data-act="mz-cat" data-v="${k}" aria-pressed="${f === k}">${l} <span class="num">${n}</span></button>`;
+  const reasonPill = s => s.hdrRow ? '<span class="pill p-none">אין נתונים (שורת כותרות)</span>' : s.reasons.map(r => `<span class="pill ${r === 'noplace' ? 'p-down' : 'p-warn'}">${MZ_CATS.find(c => c[0] === r)[1]}</span>`).join(' ') || '<span class="pill p-up">תקין</span>';
+  return `<div class="head"><div><h1>דיווחי ממצים</h1><p>${snap ? `מתוך קובץ הדיווח המשותף בדרייב · ${S.mz.live ? 'מעודכן' : 'מצב אחרון שנשמר'}: ${fmtDT(snap.fetchedAt)}` : 'קובץ הדיווח המשותף של הממצים בדרייב'} · מתרענן כל 10 דקות כשהמסך פתוח</p></div>
+    <div class="row"><button class="btn" data-act="mz-refresh" ${S.mz.busy ? 'disabled' : ''}>${S.mz.busy ? 'קורא את הקובץ…' : 'רענון עכשיו'}</button><button class="btn pri" data-act="mz-dl" ${m.length ? '' : 'disabled'}>ייצוא Excel</button></div></div>
+  ${mzErrorHtml(S.mz.err)}
+  ${!snap ? `<div class="panel empty">${S.mz.err ? 'עדיין אין נתונים מהקובץ.' : 'קורא את הקובץ מ־Google Drive…'}</div>` : `
+  <div class="panel row" style="justify-content:space-between">
+    <div class="chips"><button class="chip" data-act="mz-grade" data-v="" aria-pressed="${!u.mzGrade}">כל השכבות</button>${[12,11,10].map(g => `<button class="chip" data-act="mz-grade" data-v="${g}" aria-pressed="${u.mzGrade == g}">${GR[g]}</button>`).join('')}</div>
+    <div class="row"><select id="mz-cls" data-ch="mzCls"><option value="">כל הכיתות</option>${clsList.map(c => `<option${c === u.mzCls ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <input type="search" id="mz-q" data-in="mzQ" placeholder="חיפוש שם או מקום" value="${esc(u.mzQ || '')}"></div>
+  </div>
+  <div class="chips">${chip('flag', 'צריכים טיפול', flagged.length)}${MZ_CATS.map(([k, l]) => chip(k, l, base.filter(s => s.reasons.includes(k)).length)).join('')}${chip('all', 'כל התלמידים', base.length)}${hdrRows.length ? chip('hdr', 'בלי נתונים (שורת כותרות)', hdrRows.length) : ''}</div>
+  ${hdrRows.length && f !== 'hdr' ? `<div class="note small">ב־${hdrRows.length} גיליונות כיתה, השורה של התלמיד הראשון משמשת גם כשורת הכותרות (מקום התנדבות, מצב פעילות…), ולכן אין לו נתונים. הם לא נספרים כ"צריכים טיפול". כדי לתקן, צריך להוסיף בקובץ שורת כותרות נפרדת מעל התלמיד הראשון.</div>` : ''}
+  ${!m.length ? '<div class="panel empty">אין תלמידים בקטגוריה הזו.</div>' : `<div class="tbl-wrap"><table><thead><tr><th>שם התלמיד</th><th>כיתה</th><th>ממ״צ</th><th>מקום התנדבות</th><th>מצב פעילות</th><th>מה צריך</th><th>חודש הדיווח</th><th>חסם או הערה</th></tr></thead><tbody>
+    ${m.map(s => { const rs = byRoster.get(normName(s.name)); return `<tr><td>${rs ? nameBtn(rs) : esc(s.name)}</td><td>${esc(s.cls)}</td><td>${esc(s.mamatz)}</td><td>${esc(s.place) || '<span class="muted">—</span>'}</td><td>${esc(s.status) || '<span class="muted">—</span>'}</td><td>${reasonPill(s)}</td><td>${esc(s.month) || '<span class="muted">—</span>'}</td><td class="wrap">${esc(s.note)}</td></tr>`; }).join('')}
+  </tbody></table></div>`}`}`;
+}
+async function mzDownload(){
+  const u = S.ui, all = (S.mz.snap || {}).students || [];
+  let m = all; if (u.mzGrade) m = m.filter(s => s.grade === +u.mzGrade); if (u.mzCls) m = m.filter(s => s.cls === u.mzCls);
+  const f = u.mzCat || 'flag'; m = f === 'all' ? m : f === 'flag' ? m.filter(s => s.reasons.length) : f === 'hdr' ? m.filter(s => s.hdrRow) : m.filter(s => s.reasons.includes(f));
+  m = m.slice().sort((a, b) => (a.cls || '').localeCompare(b.cls || '', 'he', {numeric:true}) || a.last.localeCompare(b.last, 'he'));
+  await needLib('ExcelJS');
+  const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('תלמידים');
+  const font = {name:'Carlito', size:11}, border = {top:{style:'thin'}, left:{style:'thin'}, bottom:{style:'thin'}, right:{style:'thin'}};
+  const head = ['שם פרטי','שם משפחה','כיתה','ממ״צ','מקום התנדבות','מצב פעילות','מה צריך','חודש הדיווח','חסם או הערה'];
+  const hr = ws.addRow(head); hr.height = 33.95; hr.eachCell(c => { c.font = {...font, bold:true}; c.fill = {type:'pattern', pattern:'solid', fgColor:{argb:MAYA_C.head}}; c.border = border; c.alignment = {horizontal:'center', vertical:'center'}; });
+  m.forEach(s => { const r = ws.addRow([s.first, s.last, mayaClass(s), s.mamatz, s.place, s.status, s.hdrRow ? 'אין נתונים' : s.reasons.map(x => MZ_CATS.find(c => c[0] === x)[1]).join(', '), s.month, s.note]); r.height = 20.1; r.eachCell({includeEmpty:true}, c => { c.font = font; c.border = border; c.alignment = {horizontal:'center', vertical:'center', wrapText:true}; }); });
+  [16,16,10,22,24,16,24,14,30].forEach((w, i) => ws.getColumn(i + 1).width = w);
+  ws.views = [{state:'frozen', xSplit:0, ySplit:1, topLeftCell:'A2'}];
+  const d = new Date();
+  return saveData(`דיווחי ממצים ${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}.xlsx`, new Uint8Array(await wb.xlsx.writeBuffer()));
+}
 function placeGroups(){
   const byName = {}; Object.values(S.places).forEach(p => byName[p.name] = p);
   const names = new Set([...Object.keys(byName), ...Object.values(S.roster).flatMap(s => s.places || [])]);
@@ -1484,6 +1636,7 @@ function vPrefs(){
     <div class="panel" style="display:flex;flex-direction:column;gap:12px"><h2>כללי</h2>
       <label class="f">שנת לימוד נוכחית<select id="p-sy">${syOpts.map(y => `<option value="${y}"${y===sy?' selected':''}>${syFull(y)}</option>`).join('')}</select></label>
       <label class="f">קישור למערכת מאיה<input type="url" id="p-maya" dir="ltr" placeholder="https://" value="${esc(S.settings.mayaUrl || '')}"></label>
+      <label class="f">קובץ הדיווח של הממצים בדרייב (קישור)<input type="url" id="p-mz" dir="ltr" placeholder="https://docs.google.com/..." value="${esc(S.settings.mamatzFileId ? 'https://drive.google.com/file/d/' + S.settings.mamatzFileId : 'https://drive.google.com/file/d/' + MZ_FILE_DEFAULT)}"></label>
       <label class="f">קישור למערכת טריביו (משרד החינוך)<input type="url" id="p-tribu" dir="ltr" placeholder="https://" value="${esc(S.settings.tribuUrl || '')}"></label>
       <p class="small muted" style="margin:0">הקישורים מופיעים בתפריט הניווט ונפתחים בלשונית חדשה. יש להזין כתובת שמתחילה ב־https. הכניסה למערכות עצמן נעשית עם פרטי ההזדהות שלך באתר שלהן.</p></div>
   </div>
@@ -1544,6 +1697,10 @@ const A = {
   arm: t => { S.ui.confirm = t.dataset.key; render(); clearTimeout(A.armT); A.armT = setTimeout(() => { S.ui.confirm = null; render(); }, 5000); },
   demo: () => loadDemo(),
   'rep-tab': t => { S.ui.repTab = t.dataset.v; render(); },
+  'mz-cat': t => { S.ui.mzCat = t.dataset.v; render(); },
+  'mz-grade': t => { S.ui.mzGrade = t.dataset.v; S.ui.mzCls = ''; render(); },
+  'mz-refresh': () => mzRefresh(),
+  'mz-dl': () => mzDownload(),
   'clear-fatal': () => { S.ui.fatal = null; render(); },
   recover: () => { S.ui.imp = null; S.ui.student = null; S.ui.fatal = null; location.hash = 'home'; render(); },
   'nav-open': () => { S.ui.navOpen = true; render(); },
@@ -1640,6 +1797,9 @@ const A = {
     const mu = document.getElementById('p-maya').value.trim();
     if (mu && !safeUrl(mu)) return toast('קישור מאיה צריך להתחיל ב־https://');
     st.mayaUrl = mu;
+    const mzv = document.getElementById('p-mz').value.trim(), mzm = mzv.match(/\/d\/([A-Za-z0-9_-]{20,})/) || mzv.match(/^([A-Za-z0-9_-]{20,})$/);
+    if (mzv && !mzm) return toast('הקישור לקובץ הממצים לא נראה כמו קישור של Google Drive');
+    if (mzm && mzm[1] !== mzFileId()) { st.mamatzFileId = mzm[1]; if (S.mz.unwatch) S.mz.unwatch(); S.mz = {snap:null, live:false, err:null, busy:false}; }
     const tu = document.getElementById('p-tribu').value.trim();
     if (tu && !safeUrl(tu)) return toast('קישור טריביו צריך להתחיל ב־https://');
     st.tribuUrl = tu;
@@ -1674,6 +1834,7 @@ document.addEventListener('input', e => {
   if (t.dataset.in === 'q') { u.q = t.value; render(); }
   else if (t.dataset.in === 'exp-q') { u.exp.q = t.value; render(); }
   else if (t.dataset.in === 'listQ') { u.listQ = t.value; render(); }
+  else if (t.dataset.in === 'mzQ') { u.mzQ = t.value; render(); }
   else if (t.dataset.cmp === 'text') { u.cmp.text = t.value; clearTimeout(A.cmpT); A.cmpT = setTimeout(render, 350); }
   else if (t.dataset.pl && u.placeEdit) u.placeEdit[t.dataset.pl] = t.value;
   else if (t.dataset.ce && u.classEdit) u.classEdit[t.dataset.ce] = t.value;
@@ -1687,6 +1848,7 @@ document.addEventListener('change', async e => {
   else if (k === 'trkGrade') u.trkGrade = t.value;
   else if (k === 'excTrack') u.excTrack = t.value;
   else if (k === 'listGrade') u.listGrade = t.value;
+  else if (k === 'mzCls') u.mzCls = t.value;
   else if (k === 'cmp-group') u.cmp.group = t.value;
   else if (k === 'cmp-a') u.cmpA = t.value;
   else if (k === 'cmp-b') u.cmpB = t.value;
@@ -1788,10 +1950,11 @@ function loadDemo(){
   }, fail('reports'));
   const coll = (name, store) => db.collection(`${ROOT}/${name}`).onSnapshot(snap => { if (S.demo) return; const o = {}; snap.docs.forEach(d => o[d.id] = clone(d.data())); S[store] = o; done(name); }, fail(name));
   coll('places', 'places'); coll('lists', 'lists'); coll('classes', 'classes');
+  db.doc('school/mamatz').onSnapshot(snap => { if (S.demo || S.mz.live || !snap.exists) return; const d = clone(snap.data()); S.mz.snap = d; S.mz.lastJs = JSON.stringify(d.students || []); render(); }, () => {});
   db.doc('school/aliases').onSnapshot(snap => { if (S.demo) return; S.aliases = snap.exists ? clone(snap.data().map || {}) : {}; Object.values(S.rdata).forEach(applyAliases); done('aliases'); }, fail('aliases'));
   db.doc('school/settings').onSnapshot(snap => {
     if (S.demo) return;
-    if (snap.exists) { const d = clone(snap.data()); S.settings = {targets: {...clone(DEFAULT_SETTINGS.targets), ...(d.targets||{})}, th: {...DEFAULT_SETTINGS.th, ...(d.th||{})}, sy: d.sy, mayaUrl: d.mayaUrl || '', tribuUrl: d.tribuUrl || '', special: {...clone(DEFAULT_SETTINGS.special), ...(d.special||{})}, rules: Object.fromEntries([10,11,12].map(g => [g, {reg: {...DEFAULT_SETTINGS.rules[g].reg, ...((d.rules||{})[g]||{}).reg}, sp: {...DEFAULT_SETTINGS.rules[g].sp, ...((d.rules||{})[g]||{}).sp}}]))}; }
+    if (snap.exists) { const d = clone(snap.data()); S.settings = {targets: {...clone(DEFAULT_SETTINGS.targets), ...(d.targets||{})}, th: {...DEFAULT_SETTINGS.th, ...(d.th||{})}, sy: d.sy, mayaUrl: d.mayaUrl || '', tribuUrl: d.tribuUrl || '', mamatzFileId: d.mamatzFileId || '', special: {...clone(DEFAULT_SETTINGS.special), ...(d.special||{})}, rules: Object.fromEntries([10,11,12].map(g => [g, {reg: {...DEFAULT_SETTINGS.rules[g].reg, ...((d.rules||{})[g]||{}).reg}, sp: {...DEFAULT_SETTINGS.rules[g].sp, ...((d.rules||{})[g]||{}).sp}}]))}; }
     done('settings');
   }, fail('settings'));
 })();
