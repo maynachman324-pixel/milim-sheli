@@ -191,7 +191,7 @@ const DEFAULT_SETTINGS = {
   /* count = which years' hours count toward "סיים": 'all' = every year so far, '10' = only י׳, 'hours' = no status at all, hours only (שכבת י׳) */
   rules:{12:{reg:{done:90,e10:60,e11:40,count:'all'}, sp:{done:63,e10:null,e11:null,count:'all'}},
          11:{reg:{done:60,e10:null,e11:null,count:'10'}, sp:{done:42,e10:null,e11:null,count:'10'}},
-         10:{reg:{done:60,e10:null,e11:null,count:'hours'}, sp:{done:42,e10:null,e11:null,count:'hours'}}},
+         10:{reg:{done:60,e10:null,e11:null,count:'10'}, sp:{done:42,e10:null,e11:null,count:'10'}}},
   th:{jump:20,drop:1,gap:10,streak:3}, mayaUrl:'', tribuUrl:''
 };
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
@@ -512,7 +512,7 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'גרסה 20';
+const APP_VERSION = 'גרסה 21';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
@@ -1469,7 +1469,7 @@ function vPrefs(){
     <li>בודקים קודם הצטיינות: כל שנה בנפרד צריכה להגיע לסף שלה. שדה ריק = אין תנאי. שעות י״ב אף פעם לא נספרות להצטיינות.</li>
     <li>אחר כך "סיים": בי״ב, סך השעות בכל השנים (90; חינוך מיוחד 63). בי״א, שעות כיתה י׳ בלבד (60; חינוך מיוחד 42), ושעות י״א מוצגות למעקב בלבד. אחרת "חסר - X שעות".</li>
     <li>בי״א אין כרגע בדיקת מועמדות להצטיינות.</li>
-    <li>בשכבת י׳ אין סטטוס: הדוח מציג רק את השעות הנוכחיות. יעד מצטבר שנקבע לכיתה או לתלמיד גובר על הערך בטבלה.</li>
+    <li>בשכבת י׳: סיים מ־60 שעות (חינוך מיוחד 42), בלי בדיקת מועמדות. יעד מצטבר שנקבע לכיתה או לתלמיד גובר על הערך בטבלה.</li>
   </ul></div>
   <div class="panel"><h2>חובה ופוטנציאל לפי שנה</h2><div class="tbl-wrap"><table><thead><tr><th>שנה</th><th>חובה (כיתות רגילות)</th><th>חובה (חינוך מיוחד)</th><th>סף פוטנציאל</th></tr></thead><tbody>
     ${[10,11,12].map(g => `<tr><td><b>${GR[g]}</b></td><td><input type="number" min="0" id="t-${g}-req" data-tg="${g}" data-k="req" value="${tgt(g).req}"></td><td><input type="number" min="0" id="sp-${g}" data-sp="${g}" value="${spTgt(g).req}"></td><td><input type="number" min="0" id="t-${g}-pot" data-tg="${g}" data-k="pot" value="${tgt(g).pot}"></td></tr>`).join('')}
