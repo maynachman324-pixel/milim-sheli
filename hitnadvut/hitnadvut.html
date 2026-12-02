@@ -512,7 +512,7 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'גרסה 13';
+const APP_VERSION = 'גרסה 14';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
@@ -569,7 +569,7 @@ function vHome(){
   return `<div class="head"><div><h1>סקירה</h1><p>${L ? `דוח אחרון: ${fmtDate(L.uploadedAt)} · ${esc(L.fileName)} · שנת ${syLabel(L.schoolYear)}` : 'אין דוחות'}</p></div><a class="btn pri" href="#import">העלאת דוח</a></div>
   <div class="grid g4">
     <div class="kpi"><span class="l">תלמידים</span><span class="v">${all.length.toLocaleString('he-IL')}</span><span class="s">${[10,11,12].map(g => `${GR[g]} ${all.filter(s=>s.grade===g).length}`).join(' · ')}</span></div>
-    <div class="kpi"><span class="l">שעות מאושרות (סה״כ)</span><span class="v">${fmt(tA)}</span><span class="s">מדווחות ${fmt(tR)} · ממתינות ${fmt(tW)}</span></div>
+    <div class="kpi"><span class="l">מועמדים להצטיינות</span><span class="v">${cnt.exc}</span><span class="s">${cnt.req} סיימו · ${cnt.below} חסרות שעות${cnt.track ? ` · ${cnt.track} במעקב (י׳)` : ''}</span></div>
     <div class="kpi"><span class="l">שינוי מהדוח הקודם</span><span class="v">${sumD > 0 ? '+' : ''}${fmt(sumD)}</span><span class="s">${ch.up} עלו · ${ch.down} ירדו · ${ch.same} ללא שינוי · ${ch.first} חדשים</span></div>
     <div class="kpi"><span class="l">חריגים</span><span class="v">${an.jump.length+an.drop.length+an.gap.length+an.streak.length}</span><span class="s"><a href="#anomalies" class="linkish">${an.jump.length} תוספות · ${an.drop.length} ירידות · ${an.gap.length} פערים · ${an.streak.length} ללא שינוי</a></span></div>
   </div>
