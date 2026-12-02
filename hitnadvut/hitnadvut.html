@@ -1,9 +1,5 @@
 <title>מעקב שעות התנדבות</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Heebo:wght@400;500;600;700&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <style>
 /* Layout: right-hand navigation rail (RTL) beside one working column. Green for actions and progress, gold for excellence. */
 :root{
@@ -158,6 +154,27 @@ details.panel[open]>summary{margin-bottom:12px}
 
 <script>
 document.documentElement.dir = 'rtl'; document.documentElement.lang = 'he';
+/* nothing external may hold up the first paint (on a slow phone connection that left a blank white screen):
+   fonts load in the background, and the two Excel libraries load only when a file is read or written */
+(() => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Heebo:wght@400;500;600;700&display=swap'; document.head.appendChild(l); })();
+const LIBS = {
+  XLSX: ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'],
+  ExcelJS: ['https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js', 'https://unpkg.com/exceljs@4.4.0/dist/exceljs.min.js']
+};
+const libP = {};
+function needLib(name){
+  if (window[name]) return Promise.resolve(window[name]);
+  return libP[name] || (libP[name] = (async () => {
+    for (const url of LIBS[name]) {
+      try {
+        await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = url; sc.async = true; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); setTimeout(() => rej(new Error('timeout')), 25000); });
+        if (window[name]) return window[name];
+      } catch (e) { /* try the next address */ }
+    }
+    libP[name] = null;
+    throw new Error('רכיב הקריאה והכתיבה של קובצי Excel לא נטען. בדקו את החיבור לאינטרנט ונסו שוב');
+  })());
+}
 /* ================= constants & helpers ================= */
 const GR = {10:'י׳',11:'י״א',12:'י״ב'};
 const TRACKS = {mabar:'מב״ר', regular:'רגילה', special:'חינוך מיוחד'};
@@ -495,7 +512,7 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'גרסה 11';
+const APP_VERSION = 'גרסה 12';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
@@ -937,15 +954,14 @@ async function hashBuf(buf){
   catch (e) { let h = 2166136261; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i++) { h ^= u[i]; h = Math.imul(h, 16777619); } return 'f' + (h >>> 0).toString(16) + u.length; }
 }
 async function readCompareFile(f){
-  try { const wb = XLSX.read(await f.arrayBuffer(), {type:'array'}); S.ui.cmp.names = namesFromSheet(wb); S.ui.cmp.fileName = f.name; S.ui.cmpTab = 'external'; }
+  try { await needLib('XLSX'); const wb = XLSX.read(await f.arrayBuffer(), {type:'array'}); S.ui.cmp.names = namesFromSheet(wb); S.ui.cmp.fileName = f.name; S.ui.cmpTab = 'external'; }
   catch (err) { toast('לא הצלחתי לקרוא את הקובץ'); }
   render();
 }
 async function readFile(file){
   S.ui.impSummary = null;
-  if (typeof XLSX === 'undefined') { S.ui.impMsg = {k:'err', t:'ספריית קריאת קובצי Excel לא נטענה. רעננו את הדף ונסו שוב.'}; return render(); }
   S.ui.impMsg = {k:'', t:`קורא את הקובץ ${file.name}…`}; render();
-  try { await readFileInner(file); }
+  try { await needLib('XLSX'); await readFileInner(file); }
   catch (e) { S.ui.imp = null; S.ui.impMsg = {k:'err', t:'קריאת הקובץ נכשלה: ' + (e?.message || e) + '. נסו לשמור אותו מחדש כ־xlsx ולהעלות שוב.'}; render(); }
 }
 async function readFileInner(file){
@@ -961,6 +977,7 @@ async function readPasted(text){
   if (lines.length < 2) { S.ui.impMsg = {k:'err', t:'ההדבקה ריקה. סמנו ב־Excel את כל הטבלה כולל שורת הכותרות, העתיקו והדביקו שוב.'}; return render(); }
   const sep = lines[0].includes('\t') ? '\t' : ',';
   const aoa = lines.map(l => l.split(sep).map(v => { const t = v.trim(); return /^-?\d+(\.\d+)?$/.test(t) ? +t : t; }));
+  await needLib('XLSX');
   const ws = XLSX.utils.aoa_to_sheet(aoa), wb = {SheetNames:['הדבקה'], Sheets:{'הדבקה': ws}};
   const hash = await hashBuf(new TextEncoder().encode(lines.join('\n')).buffer);
   startImport(`הדבקה מ־Excel ${fmtDT(Date.now())}`, hash, wb);
@@ -1264,7 +1281,7 @@ function mayaPlan(list){
   });
 }
 async function mayaWorkbook(list, evalOf){
-  if (typeof ExcelJS === 'undefined') throw new Error('ספריית יצירת קובצי Excel לא נטענה. רעננו את הדף ונסו שוב.');
+  await needLib('ExcelJS');
   const wb = new ExcelJS.Workbook();
   const font = {name:'Carlito', size:11, color:{argb:'FF000000'}};
   const border = {top:{style:'thin'}, left:{style:'thin'}, bottom:{style:'thin'}, right:{style:'thin'}};
@@ -1320,6 +1337,7 @@ async function mayaWorkbook(list, evalOf){
 }
 async function mayaDownload(list, base, evalOf = mayaEval){
   if (!list.length) return toast('אין תלמידים לייצוא');
+  if (!window.ExcelJS) toast('מכין את הקובץ…');
   const data = await mayaWorkbook(list, evalOf);
   const d = new Date();
   return saveData(`${base} ${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}.xlsx`, data);
@@ -1336,6 +1354,7 @@ async function saveFile(aoa, base, fmtType, sheetName){
   let data;
   if (fmtType === 'csv') data = '﻿' + aoa.map(r => r.map(v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }).join(',')).join('\r\n');
   else {
+    await needLib('XLSX');
     const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = aoa[0].map(h => ({wch: Math.max(10, String(h).length + 2)}));
     const wb = XLSX.utils.book_new(); wb.Workbook = {Views:[{RTL:true}]}; XLSX.utils.book_append_sheet(wb, ws, sheetName || 'דוח');
     data = new Uint8Array(XLSX.write(wb, {bookType:'xlsx', type:'array'}));
