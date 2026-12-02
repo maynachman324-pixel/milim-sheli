@@ -512,7 +512,7 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'גרסה 16';
+const APP_VERSION = 'גרסה 17';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
@@ -830,6 +830,9 @@ function classifyHeader(label){
   if (!n) return 'ignore';
   if (/^(תז|תעודתזהות|מספרזהות|מסזהות|זהות|מסתז|מזהה)$/.test(n)) return 'ignore';
   if (/תאריך/.test(n)) return 'ignore';
+  /* Maya's "דו״ח רב שנתי": the class is in a column called קבוצה; group hours (שעות קבוצתיות) are not part of the personal hours */
+  if (/קבוצתי/.test(n)) return 'ignore';
+  if (/(^|תלמיד)קבוצה$|^קבוצתלימוד$/.test(n)) return 'cls';
   const isPend = /ממתינ|בהמתנה|בטיפול/.test(n), isRej = /נדח|נדחו|נדחות/.test(n);
   const isApp = !isPend && /מאושר|אושר/.test(n), isRep = /מדווח|דווח|דיווח/.test(n);
   const yr = raw.match(/20[2-3]\d/);
@@ -885,6 +888,7 @@ function analyzeSheet(imp){
     if (hasName && score >= bestScore) { best = r; bestScore = score; }
   }
   imp.grid = grid; imp.excluded = new Set(); imp.fz = {};
+  for (let r = 0; r < Math.min(grid.length, 10); r++) { const m = grid[r].join(' ').match(/study_year_(20\d\d)/); if (m) { imp.syAuto = +m[1] - 1; break; } }
   setHeaderRow(imp, best < 0 ? 0 : best);
   imp.err = best < 0 ? 'לא נמצאה שורת כותרות עם עמודת שם. בחרו את שורת הכותרות או סמנו ידנית מה כל עמודה מכילה.' : null;
 }
@@ -1016,7 +1020,7 @@ function startImport(fileName, hash, wb){
   const dupR = S.reports.find(r => r.hash === hash);
   if (dupR) { S.ui.imp = null; S.ui.impMsg = {k:'err', t:`הדוח הזה כבר הועלה ב־${fmtDT(dupR.uploadedAt)} (${dupR.fileName}). לא ניתן להעלות אותו פעם נוספת.`}; return render(); }
   const imp = {fileName, hash, wb, sheet:wb.SheetNames[0], sy:SY()};
-  analyzeSheet(imp); S.ui.imp = imp; S.ui.impMsg = null; render();
+  analyzeSheet(imp); if (imp.syAuto) imp.sy = imp.syAuto; S.ui.imp = imp; S.ui.impMsg = null; render();
 }
 function importHistory(){
   return `<div class="panel"><h2>היסטוריית דוחות</h2>${S.reports.length ? `<div class="tbl-wrap"><table><thead><tr><th>תאריך דיווח (העלאה)</th><th>קובץ</th><th>שנת לימוד</th><th class="n">תלמידים</th><th class="n">מאושרות</th><th></th></tr></thead><tbody>
@@ -1053,7 +1057,7 @@ function vImport(){
   ${imp.busy ? `<div class="note" role="status">${esc(imp.step || 'מייבא…')}</div>` : ''}
   ${msgHtml}${imp.err ? `<div class="note warn">${esc(imp.err)}</div>` : ''}
   <div class="panel grid g3">
-    <label class="f">שיוך לשנת לימוד<select id="imp-sy" data-ch="imp-sy">${syOpts.map(y => `<option value="${y}"${y===imp.sy?' selected':''}>${syFull(y)}</option>`).join('')}</select></label>
+    <label class="f">שיוך לשנת לימוד${imp.syAuto ? ' (זוהתה מהדוח)' : ''}<select id="imp-sy" data-ch="imp-sy">${syOpts.map(y => `<option value="${y}"${y===imp.sy?' selected':''}>${syFull(y)}</option>`).join('')}</select></label>
     ${imp.wb.SheetNames.length > 1 ? `<label class="f">גיליון<select id="imp-sheet" data-ch="imp-sheet">${imp.wb.SheetNames.map(n => `<option${n===imp.sheet?' selected':''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
     <label class="f">שורת הכותרות<input type="number" id="imp-hr" data-ch="imp-hr" min="1" value="${imp.headerRow + 1}"></label>
   </div>
