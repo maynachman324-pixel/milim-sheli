@@ -512,7 +512,7 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'גרסה 17';
+const APP_VERSION = 'גרסה 18';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
@@ -921,7 +921,9 @@ function parseRows(imp){
     if (yaCols.length) { e.ya = {}; yaCols.forEach(([y, i]) => e.ya[y] = round(toNum(row[i]))); }
     if (yrCols.length) { e.yr = {}; yrCols.forEach(([y, i]) => e.yr[y] = round(toNum(row[i]))); }
     if (gbCols.length) { e.g = {}; gbCols.forEach(([g, i]) => e.g[g] = round(toNum(row[i]))); }
-    if (e.a == null) e.a = e.ya ? sum(e.ya) : e.g ? sum(e.g) : e.r != null ? e.r : e.yr ? sum(e.yr) : 0;
+    /* with per-year columns the total is their sum: Maya's own total column is sometimes off by half an hour */
+    if (e.ya) e.a = sum(e.ya);
+    if (e.a == null) e.a = e.g ? sum(e.g) : e.r != null ? e.r : e.yr ? sum(e.yr) : 0;
     if (e.r == null && e.yr) e.r = sum(e.yr);
     const pc = parseClass(v(ci.cls)), pg = parseClass(v(ci.grade));
     const cls = pc ? (pc.num ? pc.label : (pg && pg.num ? pg.label : pc.label)) : (pg ? pg.label : '');
