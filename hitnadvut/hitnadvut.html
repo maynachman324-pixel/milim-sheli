@@ -217,8 +217,10 @@ function currentSY(){ const d = new Date(); return d.getMonth() >= 7 ? d.getFull
 const SY = () => S.settings.sy || currentSY();
 function parseClass(raw){
   const s = String(raw ?? '').replace(/["'״׳`]/g, '').trim(); if (!s) return null;
-  let m = s.match(/^(יב|יא|י)(?![א-ת])\s*[-\/ .]?\s*(\d*)/), grade = null, rest = '';
-  if (m) { grade = m[1] === 'יב' ? 12 : m[1] === 'יא' ? 11 : 10; rest = m[2]; }
+  const gOf = t => t === 'יב' ? 12 : t === 'יא' ? 11 : 10;
+  let m = s.match(/^(\d{1,2})\s*[-\/ .]\s*(יב|יא|י)$/), grade = null, rest = '';
+  if (m) { grade = gOf(m[2]); rest = String(+m[1]); }
+  else if ((m = s.match(/^(יב|יא|י)(?![א-ת])\s*[-\/ .]?\s*(\d*)/))) { grade = gOf(m[1]); rest = m[2]; }
   else if ((m = s.match(/^(1[0-2])(?!\d)\s*[-\/ .]?\s*(\d*)/))) { grade = +m[1]; rest = m[2]; }
   if (!grade) return null;
   return {grade, num: rest || '', label: GR[grade] + (rest ? ' ' + rest : ''), key: `k${grade}-${rest || 0}`};
@@ -260,6 +262,12 @@ const route = () => (location.hash || '#home').slice(1);
 
 /* ================= persistence ================= */
 const ROOT = 'school/main';
+/* every database write gets a time limit, so a stuck connection shows an error instead of freezing the screen */
+async function W(fn){
+  const once = () => Promise.race([fn(), new Promise((_, rej) => setTimeout(() => rej({code:'timeout', message:'השמירה לא הסתיימה תוך 30 שניות. בדקו את החיבור לאינטרנט ונסו שוב.'}), 30000))]);
+  try { return await once(); } catch (e) { if (e && e.code === 'unavailable') { await new Promise(r => setTimeout(r, 800 + Math.random() * 800)); return once(); } throw e; }
+}
+const progress = t => { if (S.ui.imp) { S.ui.imp.step = t; render(); } };
 const live = () => !S.demo && S.db;
 const P = {
   async saveRoster(){
@@ -270,7 +278,7 @@ const P = {
     for (const k of keys) {
       const body = {students: chunks[k] || {}}, js = JSON.stringify(body);
       if (S.chunkJson[k] === js) continue;
-      await S.db.doc(`${ROOT}/roster/${k}`).set(body);
+      await W(() => S.db.doc(`${ROOT}/roster/${k}`).set(body));
       S.chunkJson[k] = js;
     }
   },
@@ -281,9 +289,11 @@ const P = {
     meta.chunks = Math.max(1, Math.ceil(ids.length / size));
     for (let i = 0; i < meta.chunks; i++) {
       const part = {}; ids.slice(i*size, (i+1)*size).forEach(k => part[k] = entries[k]);
-      await S.db.doc(`${ROOT}/rdata/${meta.id}_${i}`).set({entries: part});
+      progress(`שומר את נתוני הדוח (${i + 1}/${meta.chunks})…`);
+      await W(() => S.db.doc(`${ROOT}/rdata/${meta.id}_${i}`).set({entries: part}));
     }
-    await S.db.doc(`${ROOT}/reports/${meta.id}`).set(meta);
+    progress('מסיים…');
+    await W(() => S.db.doc(`${ROOT}/reports/${meta.id}`).set(meta));
   },
   async deleteReport(meta){
     delete S.rdata[meta.id];
@@ -292,7 +302,7 @@ const P = {
     await S.db.doc(`${ROOT}/reports/${meta.id}`).delete();
     for (let i = 0; i < (meta.chunks || 1); i++) await S.db.doc(`${ROOT}/rdata/${meta.id}_${i}`).delete();
   },
-  async put(coll, id, obj, store){ store[id] = obj; if (live()) await S.db.doc(`${ROOT}/${coll}/${id}`).set(obj); },
+  async put(coll, id, obj, store){ store[id] = obj; if (live()) await W(() => S.db.doc(`${ROOT}/${coll}/${id}`).set(obj)); },
   async del(coll, id, store){ delete store[id]; if (live()) await S.db.doc(`${ROOT}/${coll}/${id}`).delete(); },
   savePlace: p => P.put('places', p.id, p, S.places), deletePlace: id => P.del('places', id, S.places),
   saveList: l => P.put('lists', l.id, l, S.lists), deleteList: id => P.del('lists', id, S.lists),
@@ -806,6 +816,10 @@ function classifyHeader(label){
 }
 function analyzeSheet(imp){
   const ws = imp.wb.Sheets[imp.sheet];
+  /* some exported files claim a range of a million rows; trim it to the cells that hold data */
+  let maxR = 0, maxC = 0;
+  for (const k in ws) { if (k[0] === '!') continue; const a = XLSX.utils.decode_cell(k); if (a.r > maxR) maxR = a.r; if (a.c > maxC) maxC = a.c; }
+  if (ws['!ref']) ws['!ref'] = XLSX.utils.encode_range({s:{r:0, c:0}, e:{r:maxR, c:maxC}});
   const grid = XLSX.utils.sheet_to_json(ws, {header:1, defval:'', raw:true, blankrows:true});
   const ncols = grid.reduce((m, r) => Math.max(m, r.length), 0);
   grid.forEach(r => { while (r.length < ncols) r.push(''); });
@@ -910,15 +924,21 @@ async function hashBuf(buf){
   catch (e) { let h = 2166136261; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i++) { h ^= u[i]; h = Math.imul(h, 16777619); } return 'f' + (h >>> 0).toString(16) + u.length; }
 }
 async function readFile(file){
-  S.ui.impMsg = null; S.ui.impSummary = null;
+  S.ui.impSummary = null;
   if (typeof XLSX === 'undefined') { S.ui.impMsg = {k:'err', t:'ספריית קריאת קובצי Excel לא נטענה. רעננו את הדף ונסו שוב.'}; return render(); }
+  S.ui.impMsg = {k:'', t:`קורא את הקובץ ${file.name}…`}; render();
+  try { await readFileInner(file); }
+  catch (e) { S.ui.imp = null; S.ui.impMsg = {k:'err', t:'קריאת הקובץ נכשלה: ' + (e?.message || e) + '. נסו לשמור אותו מחדש כ־xlsx ולהעלות שוב.'}; render(); }
+}
+async function readFileInner(file){
+  await new Promise(r => setTimeout(r, 30));
   const buf = await file.arrayBuffer();
   const hash = await hashBuf(buf.slice(0));
   const dupR = S.reports.find(r => r.hash === hash);
   if (dupR) { S.ui.imp = null; S.ui.impMsg = {k:'err', t:`הקובץ הזה כבר הועלה ב־${fmtDT(dupR.uploadedAt)} (${dupR.fileName}). לא ניתן להעלות אותו פעם נוספת.`}; return render(); }
   let wb; try { wb = XLSX.read(buf, {type:'array'}); } catch (e) { S.ui.impMsg = {k:'err', t:'לא הצלחתי לקרוא את הקובץ. ודאו שזה קובץ Excel ‏(xlsx/xls) או CSV.'}; return render(); }
   const imp = {fileName:file.name, hash, wb, sheet:wb.SheetNames[0], sy:SY()};
-  analyzeSheet(imp); S.ui.imp = imp; render();
+  analyzeSheet(imp); S.ui.imp = imp; S.ui.impMsg = null; render();
 }
 function importHistory(){
   return `<div class="panel"><h2>היסטוריית דוחות</h2>${S.reports.length ? `<div class="tbl-wrap"><table><thead><tr><th>תאריך דיווח (העלאה)</th><th>קובץ</th><th>שנת לימוד</th><th class="n">תלמידים</th><th class="n">מאושרות</th><th></th></tr></thead><tbody>
@@ -945,6 +965,7 @@ function vImport(){
   const syOpts = []; for (let y = sy - 3; y <= sy + 1; y++) syOpts.push(y);
   return `<div class="head"><div><h1>העלאת דוח: תצוגה מקדימה</h1><p>${esc(imp.fileName)} · ${active.length} תלמידים ייובאו · תאריך הדיווח יהיה ${fmtDate(Date.now())}</p></div>
     <div class="row"><button class="btn" data-act="imp-cancel">ביטול</button><button class="btn pri" data-act="imp-go" ${active.length && hasName && !imp.busy ? '' : 'disabled'}>${imp.busy ? 'מייבא…' : 'אישור וייבוא'}</button></div></div>
+  ${imp.busy ? `<div class="note" role="status">${esc(imp.step || 'מייבא…')}</div>` : ''}
   ${msgHtml}${imp.err ? `<div class="note warn">${esc(imp.err)}</div>` : ''}
   <div class="panel grid g3">
     <label class="f">שיוך לשנת לימוד<select id="imp-sy" data-ch="imp-sy">${syOpts.map(y => `<option value="${y}"${y===imp.sy?' selected':''}>${syFull(y)}</option>`).join('')}</select></label>
@@ -975,7 +996,8 @@ function vImport(){
 async function commitImport(){
   const imp = S.ui.imp; if (!imp || imp.busy) return;
   if (S.reports.find(r => r.hash === imp.hash)) { S.ui.impMsg = {k:'err', t:'הקובץ הזה כבר הועלה.'}; S.ui.imp = null; return render(); }
-  imp.busy = true; render();
+  imp.busy = true; imp.step = 'מכין את הנתונים…'; render();
+  await new Promise(r => setTimeout(r, 30));
   try {
     const all = parseRows(imp); matchRows(all, imp); const rows = all.filter(r => !imp.excluded.has(r.ri));
     const entries = {}, now = Date.now(); let tA = 0, tR = 0, created = 0, matched = 0, fuzzy = 0, zero = 0;
@@ -994,8 +1016,10 @@ async function commitImport(){
       tA += row.e.a || 0; tR += row.e.r || 0; if (!row.e.a) zero++;
     }
     const meta = {id: uid('r'), uploadedAt: now, fileName: imp.fileName, hash: imp.hash, schoolYear: +imp.sy, count: rows.length, totals: {a: round(tA), r: round(tR)}};
+    progress('שומר את רשימת התלמידים…');
     await P.saveRoster();
     await P.saveReport(meta, entries);
+    progress('שומר מקומות התנדבות…');
     const known = new Set(Object.values(S.places).map(p => p.name));
     for (const row of rows) for (const pl of row.places) if (!known.has(pl)) { known.add(pl); await P.savePlace({id: uid('p'), name: pl, address:'', contact:'', phone:'', notes:''}); }
     S.ui.imp = null; S.ui.impMsg = {k:'ok', t:`הדוח יובא: ${rows.length} תלמידים, שנת ${syLabel(meta.schoolYear)}, תאריך דיווח ${fmtDate(now)}.`};
