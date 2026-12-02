@@ -169,9 +169,10 @@ const DEFAULT_SETTINGS = {
   special:{10:{req:42},11:{req:21},12:{req:0}},
   /* status rules per grade (the student's current grade) and track, as set by the school (23/11):
      done = hours needed in total over all years so far for "סיים"; e10/e11 = excellence minimum in that year, each checked separately (null = no condition) */
-  rules:{12:{reg:{done:90,e10:60,e11:40}, sp:{done:63,e10:null,e11:null}},
-         11:{reg:{done:60,e10:60,e11:50}, sp:{done:42,e10:42,e11:42}},
-         10:{reg:{done:60,e10:60,e11:null}, sp:{done:42,e10:null,e11:null}}},
+  /* count = which years' hours count toward "סיים": 'all' = every year so far, '10' = only י׳ */
+  rules:{12:{reg:{done:90,e10:60,e11:40,count:'all'}, sp:{done:63,e10:null,e11:null,count:'all'}},
+         11:{reg:{done:60,e10:null,e11:null,count:'10'}, sp:{done:42,e10:null,e11:null,count:'10'}},
+         10:{reg:{done:60,e10:60,e11:null,count:'all'}, sp:{done:42,e10:null,e11:null,count:'all'}}},
   th:{jump:20,drop:1,gap:10,streak:3}, mayaUrl:'', tribuUrl:''
 };
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
@@ -396,9 +397,10 @@ function evalStudent(s, e, derive){
   /* order: excellence first (each listed year separately; י״ב hours never count), then the total for "סיים", then what is missing */
   const missExc = conds.length ? round(conds.reduce((x, [g, v]) => x + Math.max(0, v - (h[g] || 0)), 0)) : null;
   let potOk = !sp; if (!sp) for (let g = 10; g <= top; g++) if (h[g] < tgt(g).pot) potOk = false;
-  const missReq = Math.max(0, round(req - total));
-  const status = missExc === 0 ? 'exc' : total >= req ? 'req' : 'below';
-  return {h, total, req, missReq, missExc, status, pot: potOk || status === 'exc', special: sp};
+  const counted = ruleFor(s).count === '10' ? round(h[10] || 0) : total;
+  const missReq = Math.max(0, round(req - counted));
+  const status = missExc === 0 ? 'exc' : counted >= req ? 'req' : 'below';
+  return {h, total, counted, req, missReq, missExc, status, pot: potOk || status === 'exc', special: sp};
 }
 function recalc(){
   const reps = S.reports;
@@ -538,7 +540,7 @@ function vHome(){
 
 function classStats(label){
   const m = Object.values(S.roster).filter(s => s.cls === label), withE = m.filter(s => S.C[s.id].e);
-  const ok = withE.filter(s => (S.C[s.id].total || 0) >= S.C[s.id].req).length;
+  const ok = withE.filter(s => (S.C[s.id].counted || 0) >= S.C[s.id].req).length;
   const avg = withE.length ? withE.reduce((x,s) => x + (S.C[s.id].total || 0), 0) / withE.length : 0;
   return {n: m.length, ok, avg, pct: withE.length ? ok / withE.length * 100 : 0};
 }
@@ -1156,9 +1158,9 @@ function vExport(){
       <ul class="small" style="margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px">
         <li>בכל שכבה: גיליון של כל התלמידים, גיליון לכל כיתה עם טבלת סיכום (סיים / לא סיים / מועמד להצטיינות), וגיליון מועמדים למצוינות.</li>
         <li>עמודות: שם פרטי, שם משפחה, כיתה, שעות אישיות לכל שנה (למשל 2027 (י״ב) = תשפ״ז) וסטטוס.</li>
-        <li><span class="swatch" style="background:#3CC84C"></span>סיים: בי״ב, סך כל השנים הגיע ל־90 (חינוך מיוחד 63). בי״א, הושלמה חובת י׳: 60 (חינוך מיוחד 42).</li>
+        <li><span class="swatch" style="background:#3CC84C"></span>סיים: בי״ב, סך כל השנים הגיע ל־90 (חינוך מיוחד 63). בי״א, שעות כיתה י׳ הגיעו ל־60 (חינוך מיוחד 42).</li>
         <li><span class="swatch" style="background:#FF4248"></span>חסר - X שעות: כמה שעות חסרות ליעד החובה המצטבר.</li>
-        <li><span class="swatch" style="background:#4CB6DA"></span>מועמד להצטיינות, כל שנה בנפרד: בי״ב, י׳ 60+ וגם י״א 40+. בי״א, י׳ 60+ וגם י״א 50+ (חינוך מיוחד: 42 וגם 42). שעות י״ב לא נספרות.</li>
+        <li><span class="swatch" style="background:#4CB6DA"></span>מועמד להצטיינות (בי״ב בלבד, כל שנה בנפרד): י׳ 60+ וגם י״א 40+. שעות י״ב לא נספרות. בי״א אין כרגע בדיקת מועמדות.</li>
         <li>המספרים המדויקים נלקחים מטבלת הכללים בהגדרות.</li>
       </ul>
       <p class="small muted" style="margin:0">היעדים נקבעים בהגדרות. תעודת זהות אינה נכללת.</p></div>
@@ -1301,14 +1303,16 @@ function vPrefs(){
   const th = S.settings.th, sy = SY();
   const syOpts = []; for (let y = currentSY() - 2; y <= currentSY() + 1; y++) syOpts.push(y);
   return `<div class="head"><div><h1>הגדרות</h1><p>יעדים, ספי חריגים, שנת לימוד, קישורים למאיה ולטריביו וניהול נתונים</p></div><button class="btn pri" data-act="save-prefs">שמירת הגדרות</button></div>
-  <div class="panel"><h2>כללי סטטוס לפי שכבה</h2><div class="tbl-wrap"><table><thead><tr><th>שכבה</th><th>מסלול</th><th>סיים: שעות במצטבר</th><th>הצטיינות: לפחות בי׳</th><th>הצטיינות: לפחות בי״א</th></tr></thead><tbody>
+  <div class="panel"><h2>כללי סטטוס לפי שכבה</h2><div class="tbl-wrap"><table><thead><tr><th>שכבה</th><th>מסלול</th><th>סיים: שעות נדרשות</th><th>נספרות לסיים</th><th>הצטיינות: לפחות בי׳</th><th>הצטיינות: לפחות בי״א</th></tr></thead><tbody>
     ${[12,11,10].flatMap(g => [['reg','כיתות רגילות'],['sp','חינוך מיוחד']].map(([k, l]) => { const r = ((S.settings.rules || DEFAULT_SETTINGS.rules)[g] || {})[k] || DEFAULT_SETTINGS.rules[g][k];
       const inp = f => `<input type="number" min="0" id="r-${g}-${k}-${f}" data-rule="${g}.${k}.${f}" value="${r[f] ?? ''}" placeholder="${f === 'done' ? '' : 'אין'}"${f === 'e11' && g === 10 ? ' disabled' : ''}>`;
-      return `<tr><td><b>${GR[g]}</b></td><td>${l}</td><td>${inp('done')}</td><td>${inp('e10')}</td><td>${inp('e11')}</td></tr>`; })).join('')}
+      const cnt = `<select id="r-${g}-${k}-count" data-rule="${g}.${k}.count"><option value="all"${r.count !== '10' ? ' selected' : ''}>כל השנים</option><option value="10"${r.count === '10' ? ' selected' : ''}>שעות י׳ בלבד</option></select>`;
+      return `<tr><td><b>${GR[g]}</b></td><td>${l}</td><td>${inp('done')}</td><td>${cnt}</td><td>${inp('e10')}</td><td>${inp('e11')}</td></tr>`; })).join('')}
   </tbody></table></div>
   <ul class="small muted" style="margin:8px 0 0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px">
     <li>בודקים קודם הצטיינות: כל שנה בנפרד צריכה להגיע לסף שלה. שדה ריק = אין תנאי. שעות י״ב אף פעם לא נספרות להצטיינות.</li>
-    <li>אחר כך "סיים": סך השעות בכל השנים עד עכשיו. בי״ב 90 (60+30); בי״א 60, כלומר רק חובת י׳, ושעות שנצברו בי״א יכולות להשלים אותה. אחרת "חסר - X שעות".</li>
+    <li>אחר כך "סיים": בי״ב, סך השעות בכל השנים (90; חינוך מיוחד 63). בי״א, שעות כיתה י׳ בלבד (60; חינוך מיוחד 42), ושעות י״א מוצגות למעקב בלבד. אחרת "חסר - X שעות".</li>
+    <li>בי״א אין כרגע בדיקת מועמדות להצטיינות.</li>
     <li>כללי שכבת י׳ עוד לא נקבעו, והערכים בה זמניים. יעד מצטבר שנקבע לכיתה או לתלמיד גובר על הערך בטבלה.</li>
   </ul></div>
   <div class="panel"><h2>חובה ופוטנציאל לפי שנה</h2><div class="tbl-wrap"><table><thead><tr><th>שנה</th><th>חובה (כיתות רגילות)</th><th>חובה (חינוך מיוחד)</th><th>סף פוטנציאל</th></tr></thead><tbody>
@@ -1362,7 +1366,7 @@ function drawer(){
       <div class="kpi"><span class="l">רצף ללא שינוי</span><span class="v">${c.streak}</span></div></div>
     <div class="panel"><h3 style="margin-bottom:8px">שעות לפי שנת לימוד</h3><div class="tbl-wrap"><table><thead><tr><th>שנה עברית</th><th>שנה לועזית</th><th>שכבה</th><th class="n">שעות</th><th class="n">חסרות לחובה</th><th class="n">חסרות להצטיינות</th></tr></thead><tbody>
       ${years.map(y => { const g = gradeInYear(s, y), h = hoursForSY(s, y), m = missFor(s, g, h); return `<tr><td>${syLabel(y)}</td><td>${y+1}</td><td>${GR[g]}</td><td class="n"><b>${fmt(h)}</b></td><td class="n">${h == null ? '—' : fmt(m.req)}</td><td class="n">${h == null ? '—' : fmt(m.exc)}</td></tr>`; }).join('')}
-    </tbody></table></div><p class="small muted" style="margin:6px 0 0">סה״כ ${fmt(c.total)} שעות מתוך יעד מצטבר של ${fmt(c.req)}${c.missExc ? ` · חסרות ${fmt(c.missExc)} להצטיינות` : ''}</p></div>
+    </tbody></table></div><p class="small muted" style="margin:6px 0 0">${ruleFor(s).count === '10' ? `שעות י׳: ${fmt(c.counted)} מתוך ${fmt(c.req)} הנדרשות לסיום` : `סה״כ ${fmt(c.total)} שעות מתוך יעד מצטבר של ${fmt(c.req)}`}${c.missExc ? ` · חסרות ${fmt(c.missExc)} להצטיינות` : ''}</p></div>
     <div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>היסטוריית דיווחים (${tl.length})</h3>${S.allLoaded ? '' : '<button class="btn sm" data-act="load-all">טעינת כל ההיסטוריה</button>'}</div>
       ${tl.length ? `<div class="tbl-wrap tall"><table><thead><tr><th>תאריך דיווח</th><th>כיתה</th><th>מקומות</th><th class="n">מדווחות</th><th class="n">מאושרות</th><th class="n">ממתינות</th><th class="n">נדחו</th></tr></thead><tbody>${tl.slice().reverse().map(r => { const e = S.rdata[r.id][s.id]; return `<tr><td class="num">${fmtDate(r.uploadedAt)}</td><td>${esc(e.c || '')}</td><td class="wrap">${esc((e.pl || []).join(', '))}</td><td class="n">${fmt(e.r)}</td><td class="n">${fmt(e.a)}</td><td class="n">${fmt(e.w)}</td><td class="n">${fmt(e.x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">אין דיווחים</p>'}</div>
     <div class="panel grid g2"><h3 style="grid-column:1/-1">פרטים</h3>
@@ -1467,7 +1471,7 @@ const A = {
     const st = clone(S.settings);
     st.special = clone(st.special || DEFAULT_SETTINGS.special); document.querySelectorAll('[data-sp]').forEach(i => { st.special[i.dataset.sp] = {req: Math.max(0, toNum(i.value))}; });
     st.rules = clone(st.rules || DEFAULT_SETTINGS.rules);
-    document.querySelectorAll('[data-rule]:not([disabled])').forEach(i => { const [g, k, f] = i.dataset.rule.split('.'); const r = ((st.rules[g] ||= {})[k] ||= {}); const v = i.value.trim(); r[f] = v === '' ? (f === 'done' ? (DEFAULT_SETTINGS.rules[g][k].done) : null) : Math.max(0, toNum(v)); });
+    document.querySelectorAll('[data-rule]:not([disabled])').forEach(i => { const [g, k, f] = i.dataset.rule.split('.'); const r = ((st.rules[g] ||= {})[k] ||= {}); const v = i.value.trim(); if (f === 'count') { r[f] = v === '10' ? '10' : 'all'; return; } r[f] = v === '' ? (f === 'done' ? (DEFAULT_SETTINGS.rules[g][k].done) : null) : Math.max(0, toNum(v)); });
     document.querySelectorAll('[data-tg]').forEach(i => { (st.targets[i.dataset.tg] ||= {})[i.dataset.k] = Math.max(0, toNum(i.value)); });
     document.querySelectorAll('[data-th]').forEach(i => st.th[i.dataset.th] = Math.max(0.1, toNum(i.value)));
     st.sy = +document.getElementById('p-sy').value;
