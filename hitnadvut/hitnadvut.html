@@ -482,11 +482,22 @@ function doRender(){
   const root = document.getElementById('root');
   const ae = document.activeElement, fid = ae && ae.id, sel = ae && 'selectionStart' in ae ? [ae.selectionStart, ae.selectionEnd] : null;
   const dr = document.querySelector('.drawer'), drScroll = dr ? dr.scrollTop : 0;
-  if (needsCalc) recalc();
-  root.innerHTML = shell();
+  try {
+    if (needsCalc) recalc();
+    root.innerHTML = shell();
+  } catch (err) {
+    console.error(err);
+    root.innerHTML = `<div class="locked"><h1>משהו השתבש בהצגת המסך</h1><p class="muted">צלמו את ההודעה הזו ושלחו אותה, כדי שאפשר יהיה לתקן.</p>
+      <pre dir="ltr" style="white-space:pre-wrap;text-align:left;max-width:100%;background:var(--sunk);padding:10px;border-radius:8px;font-size:12px">${esc((err && (err.stack || err.message)) || err)}\n${APP_VERSION}</pre>
+      <button class="btn pri" data-act="recover">חזרה למסך הראשי</button></div>`;
+    return;
+  }
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
+const APP_VERSION = 'גרסה 11';
+window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
+window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
   ['home','סקירה'],['grades','שכבות'],['excellence','פוטנציאל'],['places','מקומות'],['lists','רשימות לפי מקום'],['tracking','מעקב חודשי'],['anomalies','חריגים'],
   ['sep'],['export','ייצוא דוחות'],['import','העלאת דוח'],['compare','השוואת רשימות'],['sep'],['prefs','הגדרות']
@@ -508,8 +519,8 @@ function shell(){
   const views = {home:vHome, grades:vGrades, grade:vGrade, places:vPlaces, tracking:vTracking, anomalies:vAnomalies,
     import:vImport, compare:vCompare, lists:vLists, excellence:vExcellence, export:vExport, prefs:vPrefs};
   const body = (views[r] || vHome)();
-  return `<div class="app"><main><div class="wrap">${S.demo ? `<div class="demo"><span>מצב הדגמה: הנתונים כאן לדוגמה בלבד ואינם נשמרים.</span>${S.db ? '<button class="btn sm" data-act="exit-demo">יציאה מההדגמה</button>' : ''}</div>` : ''}${S.ui.busy ? `<div class="note">${esc(S.ui.busy)}</div>` : ''}${body}</div></main>
-    <aside class="rail${S.ui.navOpen ? ' open' : ''}"><div class="brand"><b>שעות התנדבות</b><span>מעקב ומלגה · שנת ${syLabel(SY())}</span></div><nav class="nav" aria-label="ניווט">${nav}</nav></aside></div>
+  return `<div class="app"><main><div class="wrap">${S.demo ? `<div class="demo"><span>מצב הדגמה: הנתונים כאן לדוגמה בלבד ואינם נשמרים.</span>${S.db ? '<button class="btn sm" data-act="exit-demo">יציאה מההדגמה</button>' : ''}</div>` : ''}${S.ui.busy ? `<div class="note">${esc(S.ui.busy)}</div>` : ''}${S.ui.fatal ? `<div class="note err row" style="justify-content:space-between"><span dir="auto">אירעה שגיאה: ${esc(S.ui.fatal)} · ${APP_VERSION}</span><button class="btn sm" data-act="clear-fatal">סגירה</button></div>` : ''}${body}</div></main>
+    <aside class="rail${S.ui.navOpen ? ' open' : ''}"><div class="brand"><b>שעות התנדבות</b><span>מעקב ומלגה · שנת ${syLabel(SY())} · ${APP_VERSION}</span></div><nav class="nav" aria-label="ניווט">${nav}</nav></aside></div>
     <button class="btn navbtn" data-act="nav-open" aria-label="פתיחת התפריט">☰ תפריט</button>${S.ui.navOpen ? '<div class="drawer-bg" data-act="nav-close" style="z-index:39"></div>' : ''}
     ${S.ui.student ? drawer() : ''}${S.ui.toast ? `<div class="toast" role="status">${esc(S.ui.toast)}</div>` : ''}`;
 }
@@ -941,10 +952,23 @@ async function readFileInner(file){
   await new Promise(r => setTimeout(r, 30));
   const buf = await file.arrayBuffer();
   const hash = await hashBuf(buf.slice(0));
-  const dupR = S.reports.find(r => r.hash === hash);
-  if (dupR) { S.ui.imp = null; S.ui.impMsg = {k:'err', t:`הקובץ הזה כבר הועלה ב־${fmtDT(dupR.uploadedAt)} (${dupR.fileName}). לא ניתן להעלות אותו פעם נוספת.`}; return render(); }
   let wb; try { wb = XLSX.read(buf, {type:'array'}); } catch (e) { S.ui.impMsg = {k:'err', t:'לא הצלחתי לקרוא את הקובץ. ודאו שזה קובץ Excel ‏(xlsx/xls) או CSV.'}; return render(); }
-  const imp = {fileName:file.name, hash, wb, sheet:wb.SheetNames[0], sy:SY()};
+  startImport(file.name, hash, wb);
+}
+/* the other way in: copy the table in Excel and paste it into the page (no file picker needed) */
+async function readPasted(text){
+  const lines = String(text || '').replace(/\r/g, '').split('\n').filter(l => l.trim());
+  if (lines.length < 2) { S.ui.impMsg = {k:'err', t:'ההדבקה ריקה. סמנו ב־Excel את כל הטבלה כולל שורת הכותרות, העתיקו והדביקו שוב.'}; return render(); }
+  const sep = lines[0].includes('\t') ? '\t' : ',';
+  const aoa = lines.map(l => l.split(sep).map(v => { const t = v.trim(); return /^-?\d+(\.\d+)?$/.test(t) ? +t : t; }));
+  const ws = XLSX.utils.aoa_to_sheet(aoa), wb = {SheetNames:['הדבקה'], Sheets:{'הדבקה': ws}};
+  const hash = await hashBuf(new TextEncoder().encode(lines.join('\n')).buffer);
+  startImport(`הדבקה מ־Excel ${fmtDT(Date.now())}`, hash, wb);
+}
+function startImport(fileName, hash, wb){
+  const dupR = S.reports.find(r => r.hash === hash);
+  if (dupR) { S.ui.imp = null; S.ui.impMsg = {k:'err', t:`הדוח הזה כבר הועלה ב־${fmtDT(dupR.uploadedAt)} (${dupR.fileName}). לא ניתן להעלות אותו פעם נוספת.`}; return render(); }
+  const imp = {fileName, hash, wb, sheet:wb.SheetNames[0], sy:SY()};
   analyzeSheet(imp); S.ui.imp = imp; S.ui.impMsg = null; render();
 }
 function importHistory(){
@@ -964,7 +988,10 @@ function vImport(){
   if (!imp) return `<div class="head"><div><h1>העלאת דוח</h1><p>דוח שבועי או תקופתי ממערכת מאיה. תאריך הדיווח נקבע לפי מועד ההעלאה.</p></div></div>${msgHtml}${sumHtml}
     <div class="drop" id="drop"><h2>גררו לכאן קובץ Excel, או בחרו קובץ</h2>
       <p class="muted" style="margin:6px 0 12px">xlsx · xls · csv · כל התלמידים ברשימה ייובאו, גם אלה שאין להם שעות</p>
-      <input type="file" id="file-in" accept="${FILE_ACCEPT}" aria-label="בחירת קובץ Excel"></div>${importHistory()}`;
+      <input type="file" id="file-in" accept="${FILE_ACCEPT}" aria-label="בחירת קובץ Excel"></div>
+    <div class="panel" style="display:flex;flex-direction:column;gap:8px"><h2>אפשרות נוספת: העתקה והדבקה</h2>
+      <p class="muted small" style="margin:0">אם בחירת הקובץ לא עובדת: פתחו את הקובץ ב־Excel, לחצו Ctrl+A ואז Ctrl+C, וחזרו לכאן ולחצו Ctrl+V בתיבה. הנתונים ייקלטו בדיוק כמו מקובץ.</p>
+      <textarea id="paste-in" placeholder="הדביקו כאן את הטבלה מ־Excel" style="min-height:90px"></textarea></div>${importHistory()}`;
   const rows = parseRows(imp), st = matchRows(rows, imp);
   const active = rows.filter(r => !imp.excluded.has(r.ri));
   const fo = fieldOptions();
@@ -1427,6 +1454,8 @@ function drawer(){
 const A = {
   arm: t => { S.ui.confirm = t.dataset.key; render(); clearTimeout(A.armT); A.armT = setTimeout(() => { S.ui.confirm = null; render(); }, 5000); },
   demo: () => loadDemo(),
+  'clear-fatal': () => { S.ui.fatal = null; render(); },
+  recover: () => { S.ui.imp = null; S.ui.student = null; S.ui.fatal = null; location.hash = 'home'; render(); },
   'nav-open': () => { S.ui.navOpen = true; render(); },
   'nav-close': () => { S.ui.navOpen = false; render(); },
   'exit-demo': () => location.reload(),
@@ -1542,6 +1571,11 @@ document.addEventListener('click', e => {
   const fn = A[t.dataset.act]; if (!fn) return;
   if (t.tagName !== 'INPUT') e.preventDefault();
   Promise.resolve(fn(t, e)).catch(err => { S.ui.busy = null; toast(err?.code === 'quota_exceeded' ? 'מאגר הנתונים מלא. מחקו דוחות ישנים.' : 'הפעולה נכשלה: ' + (err?.message || err?.code || err)); });
+});
+document.addEventListener('paste', e => {
+  if (!e.target || e.target.id !== 'paste-in') return;
+  const text = e.clipboardData && e.clipboardData.getData('text/plain');
+  if (text) { e.preventDefault(); S.ui.impMsg = {k:'', t:'קורא את הנתונים שהודבקו…'}; render(); setTimeout(() => readPasted(text).catch(err => { S.ui.impMsg = {k:'err', t:'קריאת ההדבקה נכשלה: ' + (err?.message || err)}; render(); }), 30); }
 });
 document.addEventListener('input', e => {
   const t = e.target, u = S.ui;
