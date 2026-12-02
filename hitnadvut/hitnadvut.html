@@ -471,16 +471,16 @@ function anomalies(){
 }
 const students = () => Object.values(S.roster).sort((a,b) => a.name.localeCompare(b.name, 'he'));
 const classesOf = g => [...new Set(Object.values(S.roster).filter(s => s.grade === g).map(s => s.cls))].sort((a,b)=>a.localeCompare(b,'he',{numeric:true}));
-function groupOptions(){
-  const o = [['all','כל התלמידים']];
-  [10,11,12].forEach(g => { o.push(['grade:'+g, 'שכבת ' + GR[g]]); classesOf(g).forEach(c => o.push(['cls:'+c, '   כיתה ' + c])); });
+function groupOptions(only){
+  const o = only ? [] : [['all','כל התלמידים']];
+  (only ? [only] : [10,11,12]).forEach(g => { o.push(['grade:'+g, only ? 'כל שכבת ' + GR[g] : 'שכבת ' + GR[g]]); classesOf(g).forEach(c => o.push(['cls:'+c, '   כיתה ' + c])); });
   Object.entries(TRACKS).forEach(([k,v]) => o.push(['track:'+k, 'מסלול ' + v]));
   Object.keys(STATUS).filter(k => k !== 'none' && k !== 'track').forEach(k => o.push(['status:'+k, STATUS[k]]));
   Object.values(S.lists).forEach(l => o.push(['list:'+l.id, 'רשימה: ' + l.name]));
   return o;
 }
-function groupMembers(key){
-  const all = students(), [t, v] = key.split(/:(.*)/);
+function groupMembers(key, only){
+  const all = students().filter(s => !only || s.grade === only), [t, v] = key.split(/:(.*)/);
   if (t === 'grade') return all.filter(s => s.grade === +v);
   if (t === 'cls') return all.filter(s => s.cls === v);
   if (t === 'track') return all.filter(s => s.track === v);
@@ -488,7 +488,7 @@ function groupMembers(key){
   if (t === 'list') { const ids = new Set((S.lists[v]?.ids || []).map(resolveId)); return all.filter(s => ids.has(s.id)); }
   return all;
 }
-const groupSelect = (id, val) => `<select id="${id}" data-ch="${id}">${groupOptions().map(([k,l]) => `<option value="${esc(k)}"${k===val?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+const groupSelect = (id, val, only) => `<select id="${id}" data-ch="${id}">${groupOptions(only).map(([k,l]) => `<option value="${esc(k)}"${k===val?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const reportSelect = (id, val) => `<select id="${id}" data-ch="${id}">${S.reports.slice().reverse().map(r => `<option value="${r.id}"${r.id===val?' selected':''}>${fmtDate(r.uploadedAt)} · ${esc(r.fileName)}</option>`).join('')}</select>`;
 
 /* ================= render core ================= */
@@ -512,12 +512,12 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'גרסה 18';
+const APP_VERSION = 'גרסה 19';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
   ['home','סקירה'],['grades','שכבות'],['places','מקומות'],['lists','רשימות לפי מקום'],['tracking','מעקב חודשי'],
-  ['sep'],['export','ייצוא דוחות'],['import','העלאת דוח'],['compare','השוואת רשימות'],['sep'],['prefs','הגדרות']
+  ['sep'],['reports-12','ייצוא והעלאת דוח י״ב'],['reports-11','ייצוא והעלאת דוח י״א'],['reports-10','ייצוא והעלאת דוח י׳'],['sep'],['compare','השוואת רשימות'],['sep'],['prefs','הגדרות']
 ];
 function shell(){
   if (S.phase === 'loading') return `<div class="locked"><h2>טוען נתונים…</h2><p class="muted">${S.slow ? 'הנתונים עדיין לא זמינים. בדקו את החיבור לאינטרנט.' : ''}</p></div>`;
@@ -534,7 +534,8 @@ function shell(){
     + (maya ? `<a class="ext" href="${esc(maya)}" target="_blank" rel="noopener noreferrer">מערכת מאיה ↗</a>` : `<a class="ext" href="#prefs">קישור למערכת מאיה</a>`)
     + (tribu ? `<a class="ext" href="${esc(tribu)}" target="_blank" rel="noopener noreferrer">טריביו ↗</a>` : '');
   const views = {home:vHome, grades:vGrades, grade:vGrade, places:vPlaces, tracking:vTracking, anomalies:vAnomalies,
-    import:vImport, compare:vCompare, lists:vLists, excellence:vExcellence, export:vExport, prefs:vPrefs};
+    import:() => vReports(12, 'up'), compare:vCompare, lists:vLists, excellence:vExcellence, export:() => vReports(12, 'down'), prefs:vPrefs,
+    'reports-12':() => vReports(12), 'reports-11':() => vReports(11), 'reports-10':() => vReports(10)};
   const body = (views[r] || vHome)();
   return `<div class="app"><main><div class="wrap">${S.demo ? `<div class="demo"><span>מצב הדגמה: הנתונים כאן לדוגמה בלבד ואינם נשמרים.</span>${S.db ? '<button class="btn sm" data-act="exit-demo">יציאה מההדגמה</button>' : ''}</div>` : ''}${S.ui.busy ? `<div class="note">${esc(S.ui.busy)}</div>` : ''}${S.ui.fatal ? `<div class="note err row" style="justify-content:space-between"><span dir="auto">אירעה שגיאה: ${esc(S.ui.fatal)} · ${APP_VERSION}</span><button class="btn sm" data-act="clear-fatal">סגירה</button></div>` : ''}${body}</div></main>
     <aside class="rail${S.ui.navOpen ? ' open' : ''}"><div class="brand"><b>שעות התנדבות</b><span>מעקב ומלגה · שנת ${syLabel(SY())} · ${APP_VERSION}</span></div><nav class="nav" aria-label="ניווט">${nav}</nav></aside></div>
@@ -546,7 +547,7 @@ const confirmBtn = (key, label, act, extra='') => S.ui.confirm === key
   ? `<button class="btn sm confirm" data-act="${act}" ${extra}>לחצו שוב לאישור</button>`
   : `<button class="btn sm danger" data-act="arm" data-key="${esc(key)}">${label}</button>`;
 const nameBtn = s => `<button class="linkish" data-act="open-student" data-id="${s.id}">${esc(s.name)}</button>`;
-const noReports = () => `<div class="panel empty"><p>עדיין לא הועלה אף דוח.</p><a class="btn pri" href="#import">העלאת דוח ראשון</a></div>`;
+const noReports = () => `<div class="panel empty"><p>עדיין לא הועלה אף דוח.</p><a class="btn pri" href="#reports-12">העלאת דוח ראשון</a></div>`;
 const barColor = st => `var(--${st==='exc'?'gold':st==='pot'?'accent':st==='req'?'up':'down'})`;
 const placesText = s => (s.places || []).join(', ');
 
@@ -557,7 +558,7 @@ function vHome(){
     <div class="panel" style="display:flex;flex-direction:column;gap:14px;align-items:flex-start">
       <h2>מתחילים בהעלאת דוח</h2>
       <p class="muted" style="margin:0;max-width:62ch">העלו את קובץ ה־Excel שמגיע ממערכת מאיה. המערכת מזהה את העמודות לבד, מציגה תצוגה מקדימה, ויוצרת את רשימת התלמידים מתוך הדוח. מכאן ואילך כל דוח חדש יושווה לקודם.</p>
-      <div class="row"><a class="btn pri" href="#import">העלאת דוח ראשון</a><button class="btn" data-act="demo">הצגת הדגמה</button></div></div>`;
+      <div class="row"><a class="btn pri" href="#reports-12">העלאת דוח ראשון</a><button class="btn" data-act="demo">הצגת הדגמה</button></div></div>`;
   const an = anomalies(); let tA = 0, tR = 0, tW = 0, sumD = 0; const cnt = {exc:0,req:0,below:0,track:0,none:0}, ch = {up:0,down:0,same:0,first:0};
   all.forEach(s => { const c = S.C[s.id]; tA += c.a || 0; tR += c.r || 0; tW += c.w || 0; cnt[c.status]++; if (c.change) ch[c.change]++; sumD += c.delta || 0; });
   const gradeRows = [10,11,12].map(g => {
@@ -566,7 +567,7 @@ function vHome(){
     const seg = ['exc','req','below'].map(st => `<i style="width:${k[st]/n*100}%;background:${barColor(st)}"></i>`).join('');
     return `<div style="display:grid;grid-template-columns:52px 1fr 80px;gap:10px;align-items:center"><a href="#grade/${g}" class="linkish">${GR[g]}</a><div class="bar">${seg}</div><span class="small muted num">${m.length} תלמידים</span></div>`;
   }).join('');
-  return `<div class="head"><div><h1>סקירה</h1><p>${L ? `דוח אחרון: ${fmtDate(L.uploadedAt)} · ${esc(L.fileName)} · שנת ${syLabel(L.schoolYear)}` : 'אין דוחות'}</p></div><a class="btn pri" href="#import">העלאת דוח</a></div>
+  return `<div class="head"><div><h1>סקירה</h1><p>${L ? `דוח אחרון: ${fmtDate(L.uploadedAt)} · ${esc(L.fileName)} · שנת ${syLabel(L.schoolYear)}` : 'אין דוחות'}</p></div><a class="btn pri" href="#reports-12">העלאת דוח</a></div>
   <div class="grid g4">
     <div class="kpi"><span class="l">תלמידים</span><span class="v">${all.length.toLocaleString('he-IL')}</span><span class="s">${[10,11,12].map(g => `${GR[g]} ${all.filter(s=>s.grade===g).length}`).join(' · ')}</span></div>
     <div class="kpi"><span class="l">מועמדים להצטיינות</span><span class="v">${cnt.exc}</span><span class="s">${cnt.req} סיימו · ${cnt.below} חסרות שעות${cnt.track ? ` · ${cnt.track} במעקב (י׳)` : ''}</span></div>
@@ -925,10 +926,11 @@ function parseRows(imp){
     if (e.ya) e.a = sum(e.ya);
     if (e.a == null) e.a = e.g ? sum(e.g) : e.r != null ? e.r : e.yr ? sum(e.yr) : 0;
     if (e.r == null && e.yr) e.r = sum(e.yr);
-    const pc = parseClass(v(ci.cls)), pg = parseClass(v(ci.grade));
+    let pc = parseClass(v(ci.cls)); const pg = parseClass(v(ci.grade));
+    if (!pc && imp.grade && /^\s*\d{1,2}\s*$/.test(String(v(ci.cls) ?? ''))) pc = parseClass(GR[imp.grade] + ' ' + String(v(ci.cls)).trim());
     const cls = pc ? (pc.num ? pc.label : (pg && pg.num ? pg.label : pc.label)) : (pg ? pg.label : '');
     const places = [...new Set(placeCols.flatMap(i => splitPlaces(row[i])))];
-    rows.push({ri: r, name, first, last, cls, grade: pc ? pc.grade : (pg ? pg.grade : null), track: parseTrack(v(ci.track)), places, e});
+    rows.push({ri: r, name, first, last, cls, grade: pc ? pc.grade : (pg ? pg.grade : (imp.grade || null)), track: parseTrack(v(ci.track)), places, e});
   }
   return rows;
 }
@@ -1021,16 +1023,31 @@ async function readPasted(text){
 function startImport(fileName, hash, wb){
   const dupR = S.reports.find(r => r.hash === hash);
   if (dupR) { S.ui.imp = null; S.ui.impMsg = {k:'err', t:`הדוח הזה כבר הועלה ב־${fmtDT(dupR.uploadedAt)} (${dupR.fileName}). לא ניתן להעלות אותו פעם נוספת.`}; return render(); }
-  const imp = {fileName, hash, wb, sheet:wb.SheetNames[0], sy:SY()};
+  const imp = {fileName, hash, wb, sheet:wb.SheetNames[0], sy:SY(), grade: S.ui.repGrade || null};
   analyzeSheet(imp); if (imp.syAuto) imp.sy = imp.syAuto; S.ui.imp = imp; S.ui.impMsg = null; render();
 }
-function importHistory(){
-  return `<div class="panel"><h2>היסטוריית דוחות</h2>${S.reports.length ? `<div class="tbl-wrap"><table><thead><tr><th>תאריך דיווח (העלאה)</th><th>קובץ</th><th>שנת לימוד</th><th class="n">תלמידים</th><th class="n">מאושרות</th><th></th></tr></thead><tbody>
-    ${S.reports.slice().reverse().map(r => `<tr><td class="num">${fmtDT(r.uploadedAt)}</td><td>${esc(r.fileName)}</td><td>${syLabel(r.schoolYear)}</td><td class="n">${r.count}</td><td class="n">${fmt(r.totals?.a)}</td>
+function importHistory(g){
+  const reps = S.reports.filter(r => !g || reportGrade(r) === g || reportGrade(r) == null);
+  return `<div class="panel"><h2>היסטוריית דוחות ${g ? GR[g] : ''}</h2>${reps.length ? `<div class="tbl-wrap"><table><thead><tr><th>תאריך דיווח (העלאה)</th><th>קובץ</th><th>שנת לימוד</th><th class="n">תלמידים</th><th class="n">מאושרות</th><th></th></tr></thead><tbody>
+    ${reps.slice().reverse().map(r => `<tr><td class="num">${fmtDT(r.uploadedAt)}</td><td>${esc(r.fileName)}</td><td>${syLabel(r.schoolYear)}</td><td class="n">${r.count}</td><td class="n">${fmt(r.totals?.a)}</td>
       <td><div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-act="dl-report" data-id="${r.id}">הורדה</button>${confirmBtn('rp:'+r.id,'מחיקה','del-report',`data-id="${r.id}"`)}</div></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">עדיין לא הועלו דוחות.</p>'}</div>`;
 }
 const IS_PHONE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
-function vImport(){
+/* one screen per grade with two tabs: upload a report and export reports */
+const reportGrade = r => r.grade || (() => { const d = S.rdata[r.id]; if (!d) return null; const c = {}; Object.values(d).forEach(e => { if (e.gr) c[e.gr] = (c[e.gr] || 0) + 1; }); const best = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return best ? +best[0] : null; })();
+function vReports(g, tab){
+  const u = S.ui;
+  if (tab) u.repTab = tab;
+  if (u.repGrade !== g) { u.repGrade = g; if (u.imp && !u.imp.busy && u.imp.grade !== g) { u.imp = null; u.impMsg = null; } u.impSummary = null; }
+  u.expBy = u.expBy || {};
+  u.exp = u.expBy[g] || (u.expBy[g] = {mode:'current', group:'grade:' + g, picked:null, cols:null, q:''});
+  const t = u.repTab || 'up';
+  return `<div class="head"><div><h1>דוח ${GR[g]}: ייצוא והעלאה</h1><p>שכבת ${GR[g]} · ${students().filter(s => s.grade === g).length} תלמידים · ${S.reports.filter(r => reportGrade(r) === g).length} דוחות הועלו</p></div>
+    <div class="chips">${[12,11,10].map(x => `<a class="chip" href="#reports-${x}" aria-pressed="${x === g}">${GR[x]}</a>`).join('')}</div></div>
+  <div class="tabs" role="tablist"><button class="tab" role="tab" data-act="rep-tab" data-v="up" aria-selected="${t === 'up'}">העלאת דוח</button><button class="tab" role="tab" data-act="rep-tab" data-v="down" aria-selected="${t === 'down'}">ייצוא דוחות</button></div>
+  ${t === 'down' ? vExport(g) : vImport(g)}`;
+}
+function vImport(g){
   setTimeout(() => needLib('XLSX').catch(() => {}), 0);
   const imp = S.ui.imp, msg = S.ui.impMsg, sy = SY(), sm = S.ui.impSummary;
   const msgHtml = msg ? `<div class="note ${msg.k}">${esc(msg.t)}</div>` : '';
@@ -1040,24 +1057,26 @@ function vImport(){
       <div class="kpi"><span class="l">תלמידים חדשים</span><span class="v">${sm.created}</span><span class="s">נוספו לרשימה</span></div>
       <div class="kpi"><span class="l">שעות מאושרות בדוח</span><span class="v">${fmt(sm.a)}</span><span class="s">${sm.zero} תלמידים עם 0 שעות</span></div></div>
       <div class="row" style="margin-top:12px"><a class="btn" href="#tracking">למעקב השינויים</a><a class="btn" href="#anomalies">לחריגים</a></div></div>` : '';
-  if (!imp) return `<div class="head"><div><h1>העלאת דוח</h1><p>דוח שבועי או תקופתי ממערכת מאיה. תאריך הדיווח נקבע לפי מועד ההעלאה.</p></div></div>${msgHtml}${sumHtml}
+  if (!imp) return `<p class="muted" style="margin:0">דוח שבועי או תקופתי של שכבת ${GR[g]} ממערכת מאיה. תאריך הדיווח נקבע לפי מועד ההעלאה.</p>${msgHtml}${sumHtml}
     <div class="drop" id="drop"><h2>גררו לכאן קובץ Excel, או בחרו קובץ</h2>
       <p class="muted" style="margin:6px 0 12px">xlsx · xls · csv · כל התלמידים ברשימה ייובאו, גם אלה שאין להם שעות</p>
       <input type="file" id="file-in" accept="${FILE_ACCEPT}" aria-label="בחירת קובץ Excel">
       ${IS_PHONE ? '<p class="small" style="margin:12px 0 0">בטלפון: אם אחרי בחירת הקובץ המסך מתרוקן, העלו את הדוח מהמחשב או מדפדפן Safari בכתובת של המערכת. אפשר גם לשלוח את הקובץ לשיחה עם Claude, והוא ייבא אותו בשבילכם.</p>' : ''}</div>
     <div class="panel" style="display:flex;flex-direction:column;gap:8px"><h2>אפשרות נוספת: העתקה והדבקה</h2>
       <p class="muted small" style="margin:0">אם בחירת הקובץ לא עובדת: פתחו את הקובץ ב־Excel, לחצו Ctrl+A ואז Ctrl+C, וחזרו לכאן ולחצו Ctrl+V בתיבה. הנתונים ייקלטו בדיוק כמו מקובץ.</p>
-      <textarea id="paste-in" placeholder="הדביקו כאן את הטבלה מ־Excel" style="min-height:90px"></textarea></div>${importHistory()}`;
+      <textarea id="paste-in" placeholder="הדביקו כאן את הטבלה מ־Excel" style="min-height:90px"></textarea></div>${importHistory(g)}`;
   const rows = rowsOf(imp), st = matchRows(rows, imp);
   const active = rows.filter(r => !imp.excluded.has(r.ri));
   const fo = fieldOptions();
   const hasA = imp.map.includes('app'), hasName = imp.map.includes('name') || (imp.map.includes('first') && imp.map.includes('last'));
   const ycols = [...new Set(imp.map.filter(t => /^y[ar]:/.test(t)).map(t => t.slice(3)))], gcols = imp.map.filter(t => t.startsWith('gb:'));
   const syOpts = []; for (let y = sy - 3; y <= sy + 1; y++) syOpts.push(y);
-  return `<div class="head"><div><h1>העלאת דוח: תצוגה מקדימה</h1><p>${esc(imp.fileName)} · ${active.length} תלמידים ייובאו · תאריך הדיווח יהיה ${fmtDate(Date.now())}</p></div>
+  const otherGrade = active.filter(r => r.grade && r.grade !== g).length;
+  return `<div class="head"><div><h1>תצוגה מקדימה: דוח ${GR[g]}</h1><p>${esc(imp.fileName)} · ${active.length} תלמידים ייובאו · תאריך הדיווח יהיה ${fmtDate(Date.now())}</p></div>
     <div class="row"><button class="btn" data-act="imp-cancel">ביטול</button><button class="btn pri" data-act="imp-go" ${active.length && hasName && !imp.busy ? '' : 'disabled'}>${imp.busy ? 'מייבא…' : 'אישור וייבוא'}</button></div></div>
   ${imp.busy ? `<div class="note" role="status">${esc(imp.step || 'מייבא…')}</div>` : ''}
   ${msgHtml}${imp.err ? `<div class="note warn">${esc(imp.err)}</div>` : ''}
+  ${otherGrade ? `<div class="note warn">${otherGrade} מתוך ${active.length} התלמידים בקובץ הם משכבה אחרת ולא מ${GR[g]}. ודאו שהעליתם את הקובץ הנכון, או עברו למסך הדוחות של השכבה שלהם.</div>` : ''}
   <div class="panel grid g3">
     <label class="f">שיוך לשנת לימוד${imp.syAuto ? ' (זוהתה מהדוח)' : ''}<select id="imp-sy" data-ch="imp-sy">${syOpts.map(y => `<option value="${y}"${y===imp.sy?' selected':''}>${syFull(y)}</option>`).join('')}</select></label>
     ${imp.wb.SheetNames.length > 1 ? `<label class="f">גיליון<select id="imp-sheet" data-ch="imp-sheet">${imp.wb.SheetNames.map(n => `<option${n===imp.sheet?' selected':''}>${esc(n)}</option>`).join('')}</select></label>` : ''}
@@ -1083,7 +1102,7 @@ function vImport(){
   <div class="tbl-wrap tall"><table><thead><tr><th><input type="checkbox" data-act="imp-all" ${imp.excluded.size ? '' : 'checked'} aria-label="כל השורות"></th><th>שם</th><th>התאמה</th><th>כיתה</th><th>מסלול</th><th>מקומות</th><th class="n">מדווחות</th><th class="n">מאושרות</th><th class="n">ממתינות</th><th class="n">נדחו</th>${ycols.map(y => `<th class="n">${y}</th>`).join('')}${gcols.map(t => `<th class="n">שכבת ${GR[t.slice(3)]}</th>`).join('')}</tr></thead><tbody>
     ${rows.map(r => { const off = imp.excluded.has(r.ri); return `<tr class="${off ? 'off' : ''}"><td><input type="checkbox" data-act="imp-row" data-ri="${r.ri}" ${off?'':'checked'} aria-label="ייבוא השורה"></td><td>${esc(r.name)}</td><td>${r.how === 'exact' ? '<span class="pill p-up">קיים</span>' : r.how === 'fuzzy' ? '<span class="pill p-warn">משוער</span>' : '<span class="pill p-first">חדש</span>'}</td><td>${esc(r.cls)}</td><td>${r.track ? TRACKS[r.track] : '<span class="muted">—</span>'}</td><td>${esc(r.places.join(', '))}</td><td class="n">${fmt(r.e.r)}</td><td class="n"><b>${fmt(r.e.a)}</b></td><td class="n">${fmt(r.e.w)}</td><td class="n">${fmt(r.e.x)}</td>
       ${ycols.map(y => `<td class="n">${fmt(r.e.ya?.[y] ?? r.e.yr?.[y])}</td>`).join('')}${gcols.map(t => `<td class="n">${fmt(r.e.g?.[t.slice(3)])}</td>`).join('')}</tr>`; }).join('')}
-  </tbody></table></div></div>${importHistory()}`;
+  </tbody></table></div></div>${importHistory(g)}`;
 }
 async function commitImport(){
   const imp = S.ui.imp; if (!imp || imp.busy) return;
@@ -1107,7 +1126,7 @@ async function commitImport(){
       entries[s.id] = {...row.e, gr: s.grade, c: s.cls, ...(row.places.length ? {pl: row.places} : {})};
       tA += row.e.a || 0; tR += row.e.r || 0; if (!row.e.a) zero++;
     }
-    const meta = {id: uid('r'), uploadedAt: now, fileName: imp.fileName, hash: imp.hash, schoolYear: +imp.sy, count: rows.length, totals: {a: round(tA), r: round(tR)}};
+    const meta = {id: uid('r'), uploadedAt: now, fileName: imp.fileName, hash: imp.hash, schoolYear: +imp.sy, grade: imp.grade || undefined, count: rows.length, totals: {a: round(tA), r: round(tR)}};
     progress('שומר את רשימת התלמידים…');
     await P.saveRoster();
     await P.saveReport(meta, entries);
@@ -1255,22 +1274,22 @@ function expRows(){
   const x = S.ui.exp, flat = expColumns().flatMap(g => g[1]);
   const on = new Set([...(x.cols || EXP_DEFAULT), ...FIXED_KEYS, ...(x.mode === 'compare' ? COMPARE_COLS : [])]);
   const cols = flat.filter(c => on.has(c[0]));
-  const pool = groupMembers(x.group), list = x.picked ? pool.filter(s => x.picked[s.id]) : pool;
+  const pool = groupMembers(x.group, S.ui.repGrade), list = x.picked ? pool.filter(s => x.picked[s.id]) : pool;
   return {cols, list};
 }
-function vExport(){
+function vExport(g){
   const x = S.ui.exp, groups = expColumns(), on = new Set([...(x.cols || EXP_DEFAULT), ...FIXED_KEYS, ...(x.mode === 'compare' ? COMPARE_COLS : [])]);
-  const pool = groupMembers(x.group), q = normName(x.q), shown = q ? pool.filter(s => normName(s.name).includes(q)) : pool;
+  const pool = groupMembers(x.group, g), q = normName(x.q), shown = q ? pool.filter(s => normName(s.name).includes(q)) : pool;
   const {cols, list} = expRows(), plan = mayaPlan(list);
   const modes = [['current','דוח נוכחי'],['compare','דוח השוואתי (מול הדוח הקודם)'],['all','כל הדוחות שהועלו']];
   const first = plan[0], yrs = []; if (first) for (let g = 10; g <= first.g; g++) yrs.push(g);
   const sheets = plan.flatMap(p => [`כל תלמידי ${GR[p.g]}`, ...p.classes, ...(hoursOnlyGrade(p.g) || noExcGrade(p.g) ? [] : ['מועמדים למצוינות' + (plan.length > 1 ? ' ' + GR[p.g] : '')])]);
   const ho = first ? hoursOnlyGrade(first.g) : false;
-  return `<div class="head"><div><h1>ייצוא דוחות</h1><p>תמיד באותו פורמט ועיצוב של דוח בית הספר, לא משנה באיזה פורמט הועלה הדוח ממאיה</p></div>
+  return `<div class="row" style="justify-content:space-between"><p class="muted" style="margin:0">דוח ${GR[g]} בפורמט ובעיצוב של דוח בית הספר, עם הנתונים העדכניים</p>
     <button class="btn pri" data-act="maya-dl" ${list.length?'':'disabled'}>הורדת Excel</button></div>
   <div class="grid g2">
     <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>1. תלמידים</h2>
-      <div class="row">${groupSelect('exp-group', x.group)}<input type="search" id="exp-q" data-in="exp-q" placeholder="חיפוש" value="${esc(x.q)}"></div>
+      <div class="row">${groupSelect('exp-group', x.group, g)}<input type="search" id="exp-q" data-in="exp-q" placeholder="חיפוש" value="${esc(x.q)}"></div>
       <div class="row small"><button class="btn sm" data-act="exp-all">בחירת כולם</button><button class="btn sm" data-act="exp-none">ניקוי</button><span class="muted">${list.length} מתוך ${pool.length} נבחרו</span></div>
       <div class="list-box">${shown.map(s => `<div><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-act="exp-pick" data-id="${s.id}" ${!x.picked || x.picked[s.id] ? 'checked' : ''}>${esc(s.name)}</label><span class="small muted">${esc(s.cls)}</span></div>`).join('') || '<div class="muted">אין תלמידים</div>'}</div></div>
     <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>2. מה ייכלל בקובץ</h2>
@@ -1513,6 +1532,7 @@ function drawer(){
 const A = {
   arm: t => { S.ui.confirm = t.dataset.key; render(); clearTimeout(A.armT); A.armT = setTimeout(() => { S.ui.confirm = null; render(); }, 5000); },
   demo: () => loadDemo(),
+  'rep-tab': t => { S.ui.repTab = t.dataset.v; render(); },
   'clear-fatal': () => { S.ui.fatal = null; render(); },
   recover: () => { S.ui.imp = null; S.ui.student = null; S.ui.fatal = null; location.hash = 'home'; render(); },
   'nav-open': () => { S.ui.navOpen = true; render(); },
@@ -1571,7 +1591,7 @@ const A = {
   merge: t => mergeStudents(t.dataset.keep, [t.dataset.drop]),
   'merge-group': t => mergeStudents(t.dataset.keep, t.dataset.ids.split(',')),
   'exp-mode': t => { S.ui.exp.mode = t.dataset.v; render(); },
-  'exp-pick': t => { const x = S.ui.exp; if (!x.picked) { x.picked = {}; groupMembers(x.group).forEach(s => x.picked[s.id] = true); } x.picked[t.dataset.id] = t.checked; render(); },
+  'exp-pick': t => { const x = S.ui.exp; if (!x.picked) { x.picked = {}; groupMembers(x.group, S.ui.repGrade).forEach(s => x.picked[s.id] = true); } x.picked[t.dataset.id] = t.checked; render(); },
   'exp-all': () => { S.ui.exp.picked = null; render(); },
   'exp-none': () => { S.ui.exp.picked = {}; render(); },
   'exp-col': t => { const x = S.ui.exp, set = new Set(x.cols || EXP_DEFAULT); t.checked ? set.add(t.dataset.k) : set.delete(t.dataset.k); x.cols = [...set]; render(); },
@@ -1675,9 +1695,9 @@ document.addEventListener('change', async e => {
   if (ev !== 'drop') return;
   const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (!f) return;
   const r = route().split('/')[0];
-  if (r === 'import') readFile(f);
+  if (r === 'import' || r.startsWith('reports')) { S.ui.repTab = 'up'; readFile(f); }
   else if (r === 'compare') readCompareFile(f);
-  else { location.hash = 'import'; setTimeout(() => readFile(f), 50); }
+  else { S.ui.repTab = 'up'; location.hash = 'reports-12'; setTimeout(() => readFile(f), 50); }
 }));
 window.addEventListener('hashchange', () => { S.ui.confirm = null; S.ui.student = null; S.ui.navOpen = false; render(); window.scrollTo(0, 0); });
 document.addEventListener('toggle', e => { if (e.target && e.target.id === 'exp-custom') S.ui.expCustom = e.target.open; }, true);
