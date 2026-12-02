@@ -190,7 +190,7 @@ const DEFAULT_SETTINGS = {
      done = hours needed in total over all years so far for "סיים"; e10/e11 = excellence minimum in that year, each checked separately (null = no condition) */
   /* count = which years' hours count toward "סיים": 'all' = every year so far, '10' = only י׳, 'hours' = no status at all, hours only (שכבת י׳) */
   rules:{12:{reg:{done:90,e10:60,e11:40,count:'all'}, sp:{done:63,e10:null,e11:null,count:'all'}},
-         11:{reg:{done:60,e10:null,e11:null,count:'10'}, sp:{done:42,e10:null,e11:null,count:'10'}},
+         11:{reg:{done:60,e10:null,e11:null,count:'10',below:'לא סיים'}, sp:{done:42,e10:null,e11:null,count:'10',below:'לא סיים'}},
          10:{reg:{done:60,e10:null,e11:null,count:'10'}, sp:{done:42,e10:null,e11:null,count:'10'}}},
   th:{jump:20,drop:1,gap:10,streak:3}, mayaUrl:'', tribuUrl:''
 };
@@ -432,7 +432,7 @@ function evalStudent(s, e, derive){
   const counted = ruleFor(s).count === '10' ? round(h[10] || 0) : total;
   const missReq = Math.max(0, round(req - counted));
   const status = missExc === 0 ? 'exc' : counted >= req ? 'req' : 'below';
-  return {h, total, counted, req, missReq, missExc, status, pot: potOk || status === 'exc', special: sp};
+  return {h, total, counted, req, belowLabel: ruleFor(s).below || null, missReq, missExc, status, pot: potOk || status === 'exc', special: sp};
 }
 function recalc(){
   const reps = S.reports;
@@ -512,7 +512,7 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'גרסה 21';
+const APP_VERSION = 'גרסה 22';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
@@ -1291,7 +1291,7 @@ function exportRulesHtml(g){
     <li>גיליון "כל תלמידי ${GR[g]}", גיליון לכל כיתה עם טבלת סיכום${noExcGrade(g) ? ' (סיים / לא סיים)' : ' (סיים / לא סיים / מועמד להצטיינות), וגיליון מועמדים למצוינות'}.</li>
     <li>עמודות: שם פרטי, שם משפחה, כיתה, שעות אישיות ${yrs.join(', ')} וסטטוס.</li>
     <li><span class="swatch" style="background:#3CC84C"></span>סיים: ${cnt(reg)} הגיעו ל־${reg.done} (חינוך מיוחד: ${sp.done}).</li>
-    <li><span class="swatch" style="background:#FF4248"></span>חסר - X שעות: כמה חסר עד ${reg.done} (חינוך מיוחד: עד ${sp.done}).</li>
+    <li><span class="swatch" style="background:#FF4248"></span>${reg.below ? reg.below + ' - חסר X שעות' : 'חסר - X שעות'}: כמה חסר עד ${reg.done} (חינוך מיוחד: עד ${sp.done})${reg.count === '10' && g > 10 ? '. שעות י״א מוצגות למעקב בלבד ולא נספרות' : ''}.</li>
     ${noExcGrade(g) ? '<li>אין בדיקת מועמדות להצטיינות בשכבה הזו.</li>' : `<li><span class="swatch" style="background:#4CB6DA"></span>מועמד להצטיינות: ${exc(reg)}. חינוך מיוחד: ${exc(sp)}.</li>`}</ul>`;
 }
 function vExport(g){
@@ -1335,7 +1335,8 @@ function splitName(s){
   const t = String(s.name || '').trim().split(/\s+/);
   return t.length > 1 ? [t.slice(0, -1).join(' '), t[t.length - 1]] : [t[0] || '', ''];
 }
-const mayaStatus = v => v.status === 'exc' ? 'מועמד להצטיינות' : v.status === 'req' ? 'סיים' : `חסר - ${round(v.missReq ?? v.req)} שעות`;
+/* י״א writes "לא סיים" and the missing hours; the other grades write "חסר - X שעות" as in the school's file */
+const mayaStatus = v => v.status === 'exc' ? 'מועמד להצטיינות' : v.status === 'req' ? 'סיים' : v.belowLabel ? `${v.belowLabel} - חסר ${round(v.missReq ?? v.req)} שעות` : `חסר - ${round(v.missReq ?? v.req)} שעות`;
 const mayaFill = v => v.status === 'exc' ? MAYA_C.blue : v.status === 'req' ? MAYA_C.green : MAYA_C.red;
 const mayaEval = s => S.C[s.id] && S.C[s.id].e ? S.C[s.id] : evalStudent(s, {a:0}, false);
 function mayaSort(a, b){
