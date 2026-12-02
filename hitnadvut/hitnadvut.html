@@ -512,7 +512,7 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'גרסה 19';
+const APP_VERSION = 'גרסה 20';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
@@ -1277,6 +1277,23 @@ function expRows(){
   const pool = groupMembers(x.group, S.ui.repGrade), list = x.picked ? pool.filter(s => x.picked[s.id]) : pool;
   return {cols, list};
 }
+/* what the export of one grade contains, written from that grade's rules in the settings */
+function exportRulesHtml(g){
+  const R = (S.settings.rules || DEFAULT_SETTINGS.rules)[g] || DEFAULT_SETTINGS.rules[g], reg = R.reg || {}, sp = R.sp || {};
+  const yrs = []; for (let x = 10; x <= g; x++) yrs.push(`${SY() - (g - x) + 1} (${GR[x]})`);
+  if (reg.count === 'hours') return `<ul class="small" style="margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px">
+    <li>גיליון "כל תלמידי ${GR[g]}" וגיליון לכל כיתה, באותו עיצוב של דוח בית הספר.</li>
+    <li>עמודות: שם פרטי, שם משפחה, כיתה ושעות אישיות ${yrs.join(', ')}.</li>
+    <li>בשכבת ${GR[g]} יש רק את השעות הנוכחיות: אין עמודת סטטוס, אין צביעה, אין טבלת סיכום ואין גיליון מועמדים.</li></ul>`;
+  const cnt = r => r.count === '10' ? 'שעות כיתה י׳ בלבד' : 'סך כל השנים';
+  const exc = r => { const c = [10, 11].filter(x => x <= g && r['e' + x] != null && r['e' + x] !== '').map(x => `${GR[x]} לפחות ${r['e' + x]}`); return c.length ? c.join(' וגם ') + ' (כל שנה בנפרד, שעות י״ב לא נספרות)' : 'אין בדיקה'; };
+  return `<ul class="small" style="margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px">
+    <li>גיליון "כל תלמידי ${GR[g]}", גיליון לכל כיתה עם טבלת סיכום${noExcGrade(g) ? ' (סיים / לא סיים)' : ' (סיים / לא סיים / מועמד להצטיינות), וגיליון מועמדים למצוינות'}.</li>
+    <li>עמודות: שם פרטי, שם משפחה, כיתה, שעות אישיות ${yrs.join(', ')} וסטטוס.</li>
+    <li><span class="swatch" style="background:#3CC84C"></span>סיים: ${cnt(reg)} הגיעו ל־${reg.done} (חינוך מיוחד: ${sp.done}).</li>
+    <li><span class="swatch" style="background:#FF4248"></span>חסר - X שעות: כמה חסר עד ${reg.done} (חינוך מיוחד: עד ${sp.done}).</li>
+    ${noExcGrade(g) ? '<li>אין בדיקת מועמדות להצטיינות בשכבה הזו.</li>' : `<li><span class="swatch" style="background:#4CB6DA"></span>מועמד להצטיינות: ${exc(reg)}. חינוך מיוחד: ${exc(sp)}.</li>`}</ul>`;
+}
 function vExport(g){
   const x = S.ui.exp, groups = expColumns(), on = new Set([...(x.cols || EXP_DEFAULT), ...FIXED_KEYS, ...(x.mode === 'compare' ? COMPARE_COLS : [])]);
   const pool = groupMembers(x.group, g), q = normName(x.q), shown = q ? pool.filter(s => normName(s.name).includes(q)) : pool;
@@ -1294,14 +1311,7 @@ function vExport(g){
       <div class="list-box">${shown.map(s => `<div><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-act="exp-pick" data-id="${s.id}" ${!x.picked || x.picked[s.id] ? 'checked' : ''}>${esc(s.name)}</label><span class="small muted">${esc(s.cls)}</span></div>`).join('') || '<div class="muted">אין תלמידים</div>'}</div></div>
     <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>2. מה ייכלל בקובץ</h2>
       <p style="margin:0">${sheets.length} גיליונות: ${esc(sheets.join(' · ')) || '—'}</p>
-      <ul class="small" style="margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:4px">
-        <li>בכל שכבה: גיליון של כל התלמידים, גיליון לכל כיתה עם טבלת סיכום (סיים / לא סיים / מועמד להצטיינות), וגיליון מועמדים למצוינות. בשכבת י׳ רק השעות הנוכחיות, באותו עיצוב, בלי סטטוס.</li>
-        <li>עמודות: שם פרטי, שם משפחה, כיתה, שעות אישיות לכל שנה (למשל 2027 (י״ב) = תשפ״ז) וסטטוס.</li>
-        <li><span class="swatch" style="background:#3CC84C"></span>סיים: בי״ב, סך כל השנים הגיע ל־90 (חינוך מיוחד 63). בי״א, שעות כיתה י׳ הגיעו ל־60 (חינוך מיוחד 42).</li>
-        <li><span class="swatch" style="background:#FF4248"></span>חסר - X שעות: כמה שעות חסרות ליעד החובה המצטבר.</li>
-        <li><span class="swatch" style="background:#4CB6DA"></span>מועמד להצטיינות (בי״ב בלבד, כל שנה בנפרד): י׳ 60+ וגם י״א 40+. שעות י״ב לא נספרות. בי״א אין כרגע בדיקת מועמדות.</li>
-        <li>המספרים המדויקים נלקחים מטבלת הכללים בהגדרות.</li>
-      </ul>
+      ${exportRulesHtml(g)}
       <p class="small muted" style="margin:0">היעדים נקבעים בהגדרות. תעודת זהות אינה נכללת.</p></div>
   </div>
   <div class="panel"><h2>3. תצוגה מקדימה: כל תלמידי ${first ? GR[first.g] : ''} ${first && first.mem.length > 30 ? `<span class="small muted">(30 מתוך ${first.mem.length})</span>` : ''}</h2>
