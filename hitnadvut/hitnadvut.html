@@ -512,7 +512,7 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'גרסה 12';
+const APP_VERSION = 'גרסה 13';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
@@ -993,7 +993,9 @@ function importHistory(){
     ${S.reports.slice().reverse().map(r => `<tr><td class="num">${fmtDT(r.uploadedAt)}</td><td>${esc(r.fileName)}</td><td>${syLabel(r.schoolYear)}</td><td class="n">${r.count}</td><td class="n">${fmt(r.totals?.a)}</td>
       <td><div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-act="dl-report" data-id="${r.id}">הורדה</button>${confirmBtn('rp:'+r.id,'מחיקה','del-report',`data-id="${r.id}"`)}</div></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">עדיין לא הועלו דוחות.</p>'}</div>`;
 }
+const IS_PHONE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
 function vImport(){
+  setTimeout(() => needLib('XLSX').catch(() => {}), 0);
   const imp = S.ui.imp, msg = S.ui.impMsg, sy = SY(), sm = S.ui.impSummary;
   const msgHtml = msg ? `<div class="note ${msg.k}">${esc(msg.t)}</div>` : '';
   const sumHtml = sm ? `<div class="panel"><h2>סיכום הייבוא האחרון</h2><div class="grid g4">
@@ -1005,7 +1007,8 @@ function vImport(){
   if (!imp) return `<div class="head"><div><h1>העלאת דוח</h1><p>דוח שבועי או תקופתי ממערכת מאיה. תאריך הדיווח נקבע לפי מועד ההעלאה.</p></div></div>${msgHtml}${sumHtml}
     <div class="drop" id="drop"><h2>גררו לכאן קובץ Excel, או בחרו קובץ</h2>
       <p class="muted" style="margin:6px 0 12px">xlsx · xls · csv · כל התלמידים ברשימה ייובאו, גם אלה שאין להם שעות</p>
-      <input type="file" id="file-in" accept="${FILE_ACCEPT}" aria-label="בחירת קובץ Excel"></div>
+      <input type="file" id="file-in" accept="${FILE_ACCEPT}" aria-label="בחירת קובץ Excel">
+      ${IS_PHONE ? '<p class="small" style="margin:12px 0 0">בטלפון: אם אחרי בחירת הקובץ המסך מתרוקן, העלו את הדוח מהמחשב או מדפדפן Safari בכתובת של המערכת. אפשר גם לשלוח את הקובץ לשיחה עם Claude, והוא ייבא אותו בשבילכם.</p>' : ''}</div>
     <div class="panel" style="display:flex;flex-direction:column;gap:8px"><h2>אפשרות נוספת: העתקה והדבקה</h2>
       <p class="muted small" style="margin:0">אם בחירת הקובץ לא עובדת: פתחו את הקובץ ב־Excel, לחצו Ctrl+A ואז Ctrl+C, וחזרו לכאן ולחצו Ctrl+V בתיבה. הנתונים ייקלטו בדיוק כמו מקובץ.</p>
       <textarea id="paste-in" placeholder="הדביקו כאן את הטבלה מ־Excel" style="min-height:90px"></textarea></div>${importHistory()}`;
