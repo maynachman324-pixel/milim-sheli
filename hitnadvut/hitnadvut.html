@@ -102,7 +102,8 @@ td.wrap{white-space:normal;min-width:160px}
 .bar{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden;display:flex;min-width:80px}
 .bar i{display:block;height:100%}
 .empty{padding:28px;text-align:center;color:var(--muted)}
-.drop{display:block;border:2px dashed var(--line);border-radius:var(--r);padding:30px;text-align:center;background:var(--sunk);cursor:pointer}
+.drop{display:block;border:2px dashed var(--line);border-radius:var(--r);padding:30px;text-align:center;background:var(--sunk)}
+.drop input[type=file]{font:inherit;max-width:100%}
 .drop.over{border-color:var(--accent);background:var(--accent-soft)}
 .note{padding:10px 14px;border-radius:8px;background:var(--sunk);font-size:.9rem}
 .note.warn{background:var(--warn-soft);color:var(--warn)}
@@ -163,6 +164,7 @@ const TRACKS = {mabar:'מב״ר', regular:'רגילה', special:'חינוך מי
 const STATUS = {exc:'מועמד/ת להצטיינות', pot:'פוטנציאל', req:'סיים/ה', below:'חסרות שעות', track:'מעקב שעות', none:'אין נתונים'};
 const CHANGE = {up:'עלייה', down:'ירידה', same:'ללא שינוי', first:'דיווח ראשון'};
 const FIXED_YEARS = [2024,2025,2026];
+const FILE_ACCEPT = '.xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv';
 const MONTHS = ['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'];
 const DEFAULT_SETTINGS = {
   targets:{10:{req:60,exc:60,pot:50},11:{req:30,exc:40,pot:20},12:{req:0,exc:60,pot:50}},
@@ -923,6 +925,11 @@ async function hashBuf(buf){
   try { const d = await crypto.subtle.digest('SHA-256', buf); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2,'0')).join(''); }
   catch (e) { let h = 2166136261; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i++) { h ^= u[i]; h = Math.imul(h, 16777619); } return 'f' + (h >>> 0).toString(16) + u.length; }
 }
+async function readCompareFile(f){
+  try { const wb = XLSX.read(await f.arrayBuffer(), {type:'array'}); S.ui.cmp.names = namesFromSheet(wb); S.ui.cmp.fileName = f.name; S.ui.cmpTab = 'external'; }
+  catch (err) { toast('לא הצלחתי לקרוא את הקובץ'); }
+  render();
+}
 async function readFile(file){
   S.ui.impSummary = null;
   if (typeof XLSX === 'undefined') { S.ui.impMsg = {k:'err', t:'ספריית קריאת קובצי Excel לא נטענה. רעננו את הדף ונסו שוב.'}; return render(); }
@@ -955,8 +962,9 @@ function vImport(){
       <div class="kpi"><span class="l">שעות מאושרות בדוח</span><span class="v">${fmt(sm.a)}</span><span class="s">${sm.zero} תלמידים עם 0 שעות</span></div></div>
       <div class="row" style="margin-top:12px"><a class="btn" href="#tracking">למעקב השינויים</a><a class="btn" href="#anomalies">לחריגים</a></div></div>` : '';
   if (!imp) return `<div class="head"><div><h1>העלאת דוח</h1><p>דוח שבועי או תקופתי ממערכת מאיה. תאריך הדיווח נקבע לפי מועד ההעלאה.</p></div></div>${msgHtml}${sumHtml}
-    <label class="drop" id="drop" for="file-in"><h2>גררו לכאן קובץ Excel או לחצו לבחירה</h2><p class="muted" style="margin:6px 0 0">xlsx · xls · csv · כל התלמידים ברשימה ייובאו, גם אלה שאין להם שעות</p></label>
-    <input type="file" id="file-in" accept=".xlsx,.xls,.csv" hidden>${importHistory()}`;
+    <div class="drop" id="drop"><h2>גררו לכאן קובץ Excel, או בחרו קובץ</h2>
+      <p class="muted" style="margin:6px 0 12px">xlsx · xls · csv · כל התלמידים ברשימה ייובאו, גם אלה שאין להם שעות</p>
+      <input type="file" id="file-in" accept="${FILE_ACCEPT}" aria-label="בחירת קובץ Excel"></div>${importHistory()}`;
   const rows = parseRows(imp), st = matchRows(rows, imp);
   const active = rows.filter(r => !imp.excluded.has(r.ri));
   const fo = fieldOptions();
@@ -1102,7 +1110,7 @@ function vExternal(){
   const lists = Object.values(S.lists);
   return `<div class="grid g2">
     <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>רשימה א׳: שמות להשוואה</h2>
-      <div class="row"><label class="btn" for="cmp-file">העלאת קובץ Excel</label><input type="file" id="cmp-file" accept=".xlsx,.xls,.csv" hidden>${c.fileName ? `<span class="small muted">${esc(c.fileName)} · ${names.length} שמות</span> <button class="btn sm" data-act="cmp-clear">ניקוי</button>` : ''}</div>
+      <div class="row"><label class="f" style="flex-direction:row;align-items:center;gap:8px">קובץ Excel:<input type="file" id="cmp-file" accept="${FILE_ACCEPT}"></label>${c.fileName ? `<span class="small muted">${esc(c.fileName)} · ${names.length} שמות</span> <button class="btn sm" data-act="cmp-clear">ניקוי</button>` : ''}</div>
       ${c.names ? '' : `<textarea id="cmp-text" data-cmp="text" placeholder="או הדביקו שמות, שם בכל שורה">${esc(c.text)}</textarea>`}</div>
     <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>רשימה ב׳: מתוך המערכת</h2>${groupSelect('cmp-group', c.group)}<p class="muted small" style="margin:0">${B.length} תלמידים בקבוצה</p>
       ${matchedIds.length ? `<div class="row"><input type="text" id="cmp-list-name" placeholder="שם לרשימה חדשה"><button class="btn sm pri" data-act="cmp-save">שמירת ${matchedIds.length} התלמידים שזוהו כרשימה</button></div>` : ''}</div>
@@ -1547,11 +1555,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const t = e.target, u = S.ui, k = t.dataset.ch;
   if (t.id === 'file-in' && t.files[0]) return readFile(t.files[0]);
-  if (t.id === 'cmp-file' && t.files[0]) {
-    try { const wb = XLSX.read(await t.files[0].arrayBuffer(), {type:'array'}); u.cmp.names = namesFromSheet(wb); u.cmp.fileName = t.files[0].name; }
-    catch (err) { toast('לא הצלחתי לקרוא את הקובץ'); }
-    return render();
-  }
+  if (t.id === 'cmp-file' && t.files[0]) return readCompareFile(t.files[0]);
   if (!k) return;
   if (k === 'track') u.track = t.value;
   else if (k === 'trkGrade') u.trkGrade = t.value;
@@ -1567,11 +1571,18 @@ document.addEventListener('change', async e => {
   else if (k === 'map') u.imp.map[+t.dataset.i] = t.value;
   render();
 });
-['dragover','dragleave','drop'].forEach(ev => document.addEventListener(ev, e => {
-  const d = e.target.closest && e.target.closest('#drop'); if (!d) return;
+/* a file dropped anywhere on the page must never make the browser open it (that replaced the app with a blank page) */
+['dragenter','dragover','dragleave','drop'].forEach(ev => document.addEventListener(ev, e => {
+  if (!e.dataTransfer || ![...(e.dataTransfer.types || [])].includes('Files')) return;
   e.preventDefault();
-  if (ev === 'dragover') d.classList.add('over'); else d.classList.remove('over');
-  if (ev === 'drop' && e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+  const d = document.getElementById('drop');
+  if (d) d.classList.toggle('over', ev === 'dragenter' || ev === 'dragover');
+  if (ev !== 'drop') return;
+  const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (!f) return;
+  const r = route().split('/')[0];
+  if (r === 'import') readFile(f);
+  else if (r === 'compare') readCompareFile(f);
+  else { location.hash = 'import'; setTimeout(() => readFile(f), 50); }
 }));
 window.addEventListener('hashchange', () => { S.ui.confirm = null; S.ui.student = null; S.ui.navOpen = false; render(); window.scrollTo(0, 0); });
 document.addEventListener('toggle', e => { if (e.target && e.target.id === 'exp-custom') S.ui.expCustom = e.target.open; }, true);
