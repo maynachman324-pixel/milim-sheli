@@ -512,7 +512,7 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'גרסה 14';
+const APP_VERSION = 'גרסה 15';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
@@ -637,6 +637,13 @@ function vGrade(){
   if (u.cls) m = m.filter(s => s.cls === u.cls);
   if (u.track) m = m.filter(s => s.track === u.track);
   if (u.q) { const q = normName(u.q); m = m.filter(s => normName(s.name).includes(q) || normName(placesText(s)).includes(q)); }
+  /* status counts for the current grade/class/track selection; clicking one filters the table */
+  const ho = hoursOnlyGrade(g), sc = {below:0, req:0, exc:0};
+  m.forEach(s => { const st = S.C[s.id].status; if (st in sc) sc[st]++; });
+  if (ho || !(u.gStatus in sc)) u.gStatus = '';
+  if (u.gStatus) m = m.filter(s => S.C[s.id].status === u.gStatus);
+  const statTiles = ho ? '' : `<div class="grid g3">${[['below','חסרות שעות','var(--down)'],['req','סיימו','var(--up)'],['exc','מועמדים להצטיינות','var(--gold)']].map(([k, l, col]) =>
+    `<button class="kpi" data-act="gstat" data-v="${k}" aria-pressed="${u.gStatus === k}"><span class="l"><span class="swatch" style="background:${col}"></span>${l}</span><span class="v">${sc[k]}</span><span class="s">${u.gStatus === k ? 'מסונן · לחצו שוב להצגת כולם' : 'לחצו לסינון הטבלה'}</span></button>`).join('')}</div>`;
   const key = {name: s => s.name, cls: s => s.cls, app: s => S.C[s.id].a ?? -1, rep: s => S.C[s.id].r ?? -1, gap: s => S.C[s.id].gap ?? -1, delta: s => S.C[s.id].delta ?? -1e9, hy: s => S.C[s.id].hy ?? -1}[u.sort] || (s => s.name);
   m.sort((a,b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y,'he',{numeric:true}) : x - y) * u.dir; });
   const th = (k, l, n) => `<th class="sort${n?' n':''}" data-act="sort" data-k="${k}">${l}${u.sort===k ? (u.dir>0?' ▴':' ▾') : ''}</th>`;
@@ -649,11 +656,12 @@ function vGrade(){
     <input type="search" id="f-q" data-in="q" placeholder="חיפוש שם או מקום" value="${esc(u.q)}"></div>
   </div>
   ${u.cls ? classPanel(u.cls, g) : ''}
+  ${statTiles}
   ${selN ? `<div class="note row" style="justify-content:space-between"><span>${selN} תלמידים נבחרו</span><span class="row"><input type="text" id="list-name" placeholder="שם לרשימה"><button class="btn sm pri" data-act="save-sel-list">שמירה כרשימה</button><button class="btn sm" data-act="clear-sel">ניקוי בחירה</button></span></div>` : ''}
-  ${!m.length ? '<div class="panel empty">אין תלמידים שתואמים לסינון.</div>' : `<div class="tbl-wrap"><table><thead><tr><th><input type="checkbox" data-act="sel-all" aria-label="בחירת כולם" ${selN===m.length?'checked':''}></th>${th('name','שם התלמיד')}${th('cls','כיתה')}<th>מסלול</th><th>מקומות התנדבות</th>${th('rep','מדווחות',1)}${th('app','מאושרות',1)}<th class="n">ממתינות</th><th class="n">נדחו</th>${th('gap','פער',1)}${th('delta','שינוי',1)}
+  ${!m.length ? '<div class="panel empty">אין תלמידים שתואמים לסינון.</div>' : `<div class="tbl-wrap"><table><thead><tr><th><input type="checkbox" data-act="sel-all" aria-label="בחירת כולם" ${selN===m.length?'checked':''}></th>${th('name','שם התלמיד')}${th('cls','כיתה')}<th>מסלול</th>${th('app','מאושרות',1)}${th('delta','שינוי',1)}
     ${years.map(y => `<th class="n">${syLabel(y)} (${GR[g - (sy - y)]})</th>`).join('')}<th class="n">יעד</th><th>סטטוס</th><th>דיווח אחרון</th></tr></thead><tbody>
-    ${m.map(s => { const c = S.C[s.id]; return `<tr><td><input type="checkbox" data-act="sel" data-id="${s.id}" aria-label="בחירה" ${u.sel[s.id]?'checked':''}></td><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]||''}</td><td>${esc(placesText(s))}</td>
-      <td class="n">${fmt(c.r)}</td><td class="n"><b>${fmt(c.a)}</b></td><td class="n">${fmt(c.w)}</td><td class="n">${fmt(c.x)}</td><td class="n">${c.gap != null && c.gap >= S.settings.th.gap ? `<span class="pill p-warn">${fmt(c.gap)}</span>` : fmt(c.gap)}</td><td class="n">${deltaPill(c)}</td>
+    ${m.map(s => { const c = S.C[s.id]; return `<tr><td><input type="checkbox" data-act="sel" data-id="${s.id}" aria-label="בחירה" ${u.sel[s.id]?'checked':''}></td><td>${nameBtn(s)}</td><td>${esc(s.cls)}</td><td>${TRACKS[s.track]||''}</td>
+      <td class="n"><b>${fmt(c.a)}</b></td><td class="n">${deltaPill(c)}</td>
       ${years.map(y => `<td class="n">${fmt(hoursForSY(s, y))}</td>`).join('')}<td class="n">${fmt(c.req)}</td><td>${statusPill(c.status, c)}</td><td class="num">${fmtDate(c.lastAt)}</td></tr>`; }).join('')}
   </tbody></table></div>`}`;
 }
@@ -1486,6 +1494,7 @@ const A = {
   'load-all': async () => { S.ui.busy = 'טוען היסטוריה…'; render(); try { await ensureData(true); } finally { S.ui.busy = null; dirty(); } },
   sort: t => { const k = t.dataset.k; if (S.ui.sort === k) S.ui.dir *= -1; else { S.ui.sort = k; S.ui.dir = k === 'name' || k === 'cls' ? 1 : -1; } render(); },
   cls: t => { S.ui.cls = t.dataset.v; S.ui.classEdit = null; render(); },
+  gstat: t => { S.ui.gStatus = S.ui.gStatus === t.dataset.v ? '' : t.dataset.v; render(); },
   'goto-class': t => { S.ui.cls = t.dataset.v; S.ui.classEdit = null; location.hash = t.getAttribute('href'); render(); },
   'edit-class': t => { const label = t.dataset.v, key = classKey(label); S.ui.classEdit = {key, label, grade: +t.dataset.g, target:'', mmatz:'', phone:'', email:'', ...clone(S.classes[key] || {})}; render(); },
   'cancel-class': () => { S.ui.classEdit = null; render(); },
