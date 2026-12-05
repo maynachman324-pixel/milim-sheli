@@ -512,7 +512,7 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'גרסה 24';
+const APP_VERSION = 'גרסה 25';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
@@ -1653,9 +1653,46 @@ function vPrefs(){
       <label class="f">קישור למערכת טריביו (משרד החינוך)<input type="url" id="p-tribu" dir="ltr" placeholder="https://" value="${esc(S.settings.tribuUrl || '')}"></label>
       <p class="small muted" style="margin:0">הקישורים מופיעים בתפריט הניווט ונפתחים בלשונית חדשה. יש להזין כתובת שמתחילה ב־https. הכניסה למערכות עצמן נעשית עם פרטי ההזדהות שלך באתר שלהן.</p></div>
   </div>
-  <div class="panel"><h2>ניהול נתונים</h2><p class="muted" style="margin:0 0 12px">ניקוי לצורך התחלה מחדש. הפעולות אינן הפיכות. ייצאו קודם גיבוי מאוחד ממסך ייצוא הדוחות.</p>
+  <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>גיבוי ושחזור</h2>
+    <p class="muted" style="margin:0">קובץ גיבוי מלא כולל את כל הנתונים: תלמידים, כל הדוחות, כיתות, מקומות, רשימות, הגדרות ודיווחי הממצים. אפשר לשחזר ממנו את המערכת כאן או בגרסת האתר.</p>
+    <div class="row"><button class="btn pri" data-act="backup-dl">הורדת גיבוי מלא</button>
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px">שחזור מקובץ גיבוי:<input type="file" id="restore-in" accept=".json,application/json"></label></div>
+    ${S.ui.restore ? `<div class="note warn row" style="justify-content:space-between"><span>${esc(S.ui.restore.summary)}. השחזור כותב את הנתונים מהקובץ על הנתונים הקיימים באותם מזהים.</span><span class="row">${confirmBtn('restore', 'שחזור הנתונים', 'restore-go')}<button class="btn sm" data-act="restore-cancel">ביטול</button></span></div>` : ''}</div>
+  <div class="panel"><h2>ניהול נתונים</h2><p class="muted" style="margin:0 0 12px">ניקוי לצורך התחלה מחדש. הפעולות אינן הפיכות. הורידו קודם גיבוי מלא.</p>
     <div class="row">${confirmBtn('wipe:reports','מחיקת כל הדוחות','wipe',`data-v="reports"`)}${confirmBtn('wipe:students','מחיקת כל התלמידים, הכיתות והרשימות','wipe',`data-v="students"`)}${confirmBtn('wipe:all','איפוס מלא','wipe',`data-v="all"`)}</div></div>
   <div class="panel"><h2>הרשאות</h2><p style="margin:0">כל הנתונים והפעולות נגישים רק לבעלי המערכת ולמנהלים עם הרשאת עריכה (Editor). צופים אחרים רואים מסך חסום ואינם יכולים לקרוא או לשנות נתונים. כדי להוסיף מנהל/ת, שתפו את המערכת בהרשאת Editor.</p></div>`;
+}
+/* ---------- full backup and restore (one JSON file with every collection) ---------- */
+async function buildBackup(){
+  await ensureData(true);
+  return {app: 'hitnadvut', format: 1, exportedAt: Date.now(), roster: Object.values(S.roster), reports: S.reports, rdata: S.rdata,
+    places: Object.values(S.places), lists: Object.values(S.lists), classes: Object.values(S.classes), aliases: S.aliases, settings: S.settings, mamatz: S.mz.snap || null};
+}
+async function readRestoreFile(f){
+  try {
+    const obj = JSON.parse(await f.text());
+    if (!obj || obj.app !== 'hitnadvut' || !Array.isArray(obj.roster) || !Array.isArray(obj.reports)) throw new Error('זה לא קובץ גיבוי של המערכת');
+    S.ui.restore = {obj, summary: `בקובץ: ${obj.roster.length} תלמידים, ${obj.reports.length} דוחות, ${(obj.classes || []).length} כיתות, ${(obj.places || []).length} מקומות · נוצר ${fmtDT(obj.exportedAt)}`};
+  } catch (e) { S.ui.restore = null; toast('לא הצלחתי לקרוא את קובץ הגיבוי: ' + (e.message || e)); }
+  render();
+}
+async function restoreBackup(obj){
+  S.ui.busy = 'משחזר נתונים…'; render();
+  try {
+    S.roster = {}; obj.roster.forEach(st => { if (!Array.isArray(st.places)) st.places = st.place ? [st.place] : []; S.roster[st.id] = st; });
+    Object.values(S.roster).forEach(st => { if (!st.ck) st.ck = nextChunk(); });
+    S.ui.busy = 'משחזר תלמידים…'; render(); await P.saveRoster();
+    for (let i = 0; i < obj.reports.length; i++) { const m = {...obj.reports[i]}; S.ui.busy = `משחזר דוחות (${i + 1}/${obj.reports.length})…`; render(); await P.saveReport(m, (obj.rdata || {})[m.id] || {}); }
+    S.ui.busy = 'משחזר כיתות, מקומות ורשימות…'; render();
+    for (const p of obj.places || []) await P.savePlace(p);
+    for (const l of obj.lists || []) await P.saveList(l);
+    for (const c of obj.classes || []) await P.saveClass(c);
+    S.aliases = obj.aliases || {}; await P.saveAliases();
+    if (obj.settings) { S.settings = {...clone(DEFAULT_SETTINGS), ...obj.settings}; await P.saveSettings(); }
+    if (obj.mamatz && live()) { S.mz.snap = obj.mamatz; await W(() => S.db.doc('school/mamatz').set(obj.mamatz)); }
+    S.ui.restore = null; toast('השחזור הושלם');
+  } catch (e) { toast('השחזור נכשל: ' + (e?.message || e?.code || e)); }
+  finally { S.ui.busy = null; dirty(); }
 }
 async function wipe(kind){
   S.ui.busy = 'מוחק נתונים…'; render();
@@ -1819,6 +1856,9 @@ const A = {
     S.settings = st; await P.saveSettings(); await ensureData(); toast('ההגדרות נשמרו'); dirty();
   },
   wipe: t => { S.ui.confirm = null; return wipe(t.dataset.v); },
+  'backup-dl': async () => { S.ui.busy = 'מכין גיבוי…'; render(); try { const b = await buildBackup(); const d = new Date(); await saveData(`גיבוי מעקב שעות התנדבות ${pad(d.getDate())}-${pad(d.getMonth()+1)}-${d.getFullYear()}.json`, JSON.stringify(b)); } finally { S.ui.busy = null; render(); } },
+  'restore-go': () => { S.ui.confirm = null; const r = S.ui.restore; if (r) return restoreBackup(r.obj); },
+  'restore-cancel': () => { S.ui.restore = null; render(); },
   'save-student': async () => {
     const s = S.roster[S.ui.student]; if (!s) return;
     const v = id => document.getElementById(id).value.trim();
@@ -1856,6 +1896,7 @@ document.addEventListener('change', async e => {
   const t = e.target, u = S.ui, k = t.dataset.ch;
   if (t.id === 'file-in' && t.files[0]) return readFile(t.files[0]);
   if (t.id === 'cmp-file' && t.files[0]) return readCompareFile(t.files[0]);
+  if (t.id === 'restore-in' && t.files[0]) return readRestoreFile(t.files[0]);
   if (!k) return;
   if (k === 'track') u.track = t.value;
   else if (k === 'trkGrade') u.trkGrade = t.value;

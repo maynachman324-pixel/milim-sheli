@@ -1,0 +1,4 @@
+# Netlify: the volunteer-hours site (hitnadvut). No build step; the files are built in the repository.
+[build]
+  publish = "hitnadvut/site"
+  command = "echo 'no build step'"
