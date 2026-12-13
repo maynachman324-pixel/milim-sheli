@@ -529,7 +529,7 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'גרסה 27';
+const APP_VERSION = 'גרסה 28';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
@@ -1994,8 +1994,9 @@ document.addEventListener('toggle', e => { if (e.target && e.target.id === 'exp-
     card.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
     card.style.top = (r.bottom + 6 + h > window.innerHeight && r.top - h - 6 > 0 ? r.top - h - 6 : r.bottom + 6) + 'px';
   };
-  document.addEventListener('mouseover', e => {
-    if (!window.matchMedia('(hover: hover)').matches) return;
+  /* any mouse pointer opens it (touch screens open the full card on tap instead) */
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
     const el = e.target.closest && e.target.closest('[data-act="open-student"]');
     if (!el || el.closest('.gres') || el.closest('.drawer')) { if (!el) hide(); return; }
     if (el === cur) return;
