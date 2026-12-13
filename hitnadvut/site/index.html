@@ -190,7 +190,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .gres button:hover,.gres button:focus-visible{background:var(--sunk)}
 .gres .sub{font-size:.8rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .ncount{display:inline-block;margin-inline-start:6px;font-size:.72rem;font-weight:700;padding:0 6px;border-radius:99px;background:var(--gold-soft);color:var(--gold);vertical-align:1px}
-.hovercard{position:fixed;z-index:60;width:min(340px,90vw);background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgb(0 0 0 / .14);padding:12px 14px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.hovercard{position:fixed;z-index:60;width:min(380px,90vw);max-height:60vh;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0 / .12);padding:12px 14px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .hovercard h4{margin:0;font-family:var(--f-head);font-size:1.05rem}
 .notes{display:flex;flex-direction:column;gap:8px}
 .note-item{border-inline-start:3px solid var(--gold-line);padding:2px 10px 4px;display:flex;flex-direction:column;gap:2px}
@@ -250,7 +250,7 @@ tr:last-child td{border-bottom:0}
 tbody tr:hover td{background:color-mix(in srgb,var(--accent-soft) 45%,transparent)}
 tr.off td{opacity:.45;text-decoration:line-through}
 td.n,th.n{text-align:end}
-td.wrap{white-space:normal;min-width:160px}
+td.tw{white-space:normal;min-width:160px}
 .muted{color:var(--muted)} .small{font-size:.85rem}
 .bar{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden;display:flex;min-width:80px}
 .bar i{display:block;height:100%}
@@ -673,7 +673,7 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'אתר · גרסה 26';
+const APP_VERSION = 'אתר · גרסה 27';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
@@ -972,7 +972,16 @@ function mzErrorHtml(e){
 /* in י״ב only students who are candidates for excellence must have a placement; the rest of the grade is not required */
 function mzRosterOf(s){
   if (!mzRosterOf.map || mzRosterOf.ver !== S.roster) { mzRosterOf.ver = S.roster; mzRosterOf.map = new Map(); Object.values(S.roster).forEach(r => { mzRosterOf.map.set(normName(r.name) + '|' + r.cls, r); if (!mzRosterOf.map.has(normName(r.name))) mzRosterOf.map.set(normName(r.name), r); }); }
-  return mzRosterOf.map.get(normName(s.name) + '|' + s.cls) || mzRosterOf.map.get(normName(s.name)) || null;
+  const hit = mzRosterOf.map.get(normName(s.name) + '|' + s.cls) || mzRosterOf.map.get(normName(s.name));
+  if (hit) return hit;
+  /* the same student written differently (word order, a middle name, one letter, or only the surname): look inside the same class */
+  const same = Object.values(S.roster).filter(r => r.cls === s.cls);
+  const sim = same.filter(r => similarity(s.name, r.name));
+  if (sim.length === 1) return sim[0];
+  const tk = tokens(s.name), sur = tk.length === 1 ? same.filter(r => tokens(r.name).includes(tk[0])) : [];
+  if (sur.length === 1) return sur[0];
+  const near = same.filter(r => { const a = tokens(r.name); return tk.length >= 2 && tk.filter(t => a.includes(t)).length >= tk.length - 1 && a.length >= 2; });
+  return near.length === 1 ? near[0] : null;
 }
 function mzEff(s){
   const rs = mzRosterOf(s);
@@ -1009,8 +1018,8 @@ function vMamatz(){
   <div class="chips">${chip('flag', 'צריכים טיפול', flagged.length)}${MZ_CATS.map(([k, l]) => chip(k, l, base.filter(s => s.reasons.includes(k)).length)).join('')}${notReq.length ? chip('notreq', 'י״ב שאינם מועמדים (לא נדרש)', notReq.length) : ''}${chip('all', 'כל התלמידים', base.length)}${hdrRows.length ? chip('hdr', 'בלי נתונים (שורת כותרות)', hdrRows.length) : ''}</div>
   ${(!u.mzGrade || u.mzGrade == 12) ? '<div class="note small">בשכבת י״ב רק מי שמועמד/ת להצטיינות צריך/ה מקום התנדבות. שאר תלמידי י״ב לא נספרים כ"צריכים טיפול". הסטטוס נלקח מדוח השעות האחרון שהועלה.</div>' : ''}
   ${hdrRows.length && f !== 'hdr' ? `<div class="note small">ב־${hdrRows.length} גיליונות כיתה, השורה של התלמיד הראשון משמשת גם כשורת הכותרות (מקום התנדבות, מצב פעילות…), ולכן אין לו נתונים. הם לא נספרים כ"צריכים טיפול". כדי לתקן, צריך להוסיף בקובץ שורת כותרות נפרדת מעל התלמיד הראשון.</div>` : ''}
-  ${!m.length ? '<div class="panel empty">אין תלמידים בקטגוריה הזו.</div>' : `<div class="tbl-wrap"><table><thead><tr><th>שם התלמיד</th><th>כיתה</th><th>ממ״צ</th><th>מקום התנדבות</th><th>מצב פעילות</th><th>מה צריך</th><th>חודש הדיווח</th><th>חסם או הערה</th></tr></thead><tbody>
-    ${m.map(s => { const rs = s.rs; return `<tr><td>${rs ? nameBtn(rs) : esc(s.name)}</td><td>${esc(s.cls)}</td><td>${esc(s.mamatz)}</td><td>${esc(s.place) || '<span class="muted">—</span>'}</td><td>${esc(s.status) || '<span class="muted">—</span>'}</td><td>${reasonPill(s)}</td><td>${esc(s.month) || '<span class="muted">—</span>'}</td><td class="wrap">${esc(s.note)}</td></tr>`; }).join('')}
+  ${!m.length ? '<div class="panel empty">אין תלמידים בקטגוריה הזו.</div>' : `<div class="tbl-wrap"><table><thead><tr><th>שם התלמיד</th><th>כיתה</th><th>ממ״צ</th><th>מקום התנדבות</th><th>מצב פעילות</th><th>מה צריך</th><th>חודש הדיווח</th><th style="min-width:160px">חסם או הערה</th><th style="min-width:200px">עדכון אחרון שלך</th></tr></thead><tbody>
+    ${m.map(s => { const rs = s.rs; return `<tr><td>${rs ? nameBtn(rs) : esc(s.name)}</td><td>${esc(s.cls)}</td><td>${esc(s.mamatz)}</td><td>${esc(s.place) || '<span class="muted">—</span>'}</td><td>${esc(s.status) || '<span class="muted">—</span>'}</td><td>${reasonPill(s)}</td><td>${esc(s.month) || '<span class="muted">—</span>'}</td><td class="tw">${esc(s.note)}</td><td class="tw small">${rs && notesOf(rs.id)[0] ? fmtDate(notesOf(rs.id)[0].at) + ' · ' + esc(notesOf(rs.id)[0].text.split('\n')[0].slice(0, 80)) : ''}</td></tr>`; }).join('')}
   </tbody></table></div>`}`}`;
 }
 async function mzDownload(){
@@ -1905,7 +1914,7 @@ function drawer(){
       ${years.map(y => { const g = gradeInYear(s, y), h = hoursForSY(s, y), m = missFor(s, g, h); return `<tr><td>${syLabel(y)}</td><td>${y+1}</td><td>${GR[g]}</td><td class="n"><b>${fmt(h)}</b></td><td class="n">${h == null ? '—' : fmt(m.req)}</td><td class="n">${h == null ? '—' : fmt(m.exc)}</td></tr>`; }).join('')}
     </tbody></table></div><p class="small muted" style="margin:6px 0 0">${ruleFor(s).count === '10' ? `שעות י׳: ${fmt(c.counted)} מתוך ${fmt(c.req)} הנדרשות לסיום` : `סה״כ ${fmt(c.total)} שעות מתוך יעד מצטבר של ${fmt(c.req)}`}${c.missExc ? ` · חסרות ${fmt(c.missExc)} להצטיינות` : ''}</p></div>
     <div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>היסטוריית דיווחים (${tl.length})</h3>${S.allLoaded ? '' : '<button class="btn sm" data-act="load-all">טעינת כל ההיסטוריה</button>'}</div>
-      ${tl.length ? `<div class="tbl-wrap tall"><table><thead><tr><th>תאריך דיווח</th><th>כיתה</th><th>מקומות</th><th class="n">מדווחות</th><th class="n">מאושרות</th><th class="n">ממתינות</th><th class="n">נדחו</th></tr></thead><tbody>${tl.slice().reverse().map(r => { const e = S.rdata[r.id][s.id]; return `<tr><td class="num">${fmtDate(r.uploadedAt)}</td><td>${esc(e.c || '')}</td><td class="wrap">${esc((e.pl || []).join(', '))}</td><td class="n">${fmt(e.r)}</td><td class="n">${fmt(e.a)}</td><td class="n">${fmt(e.w)}</td><td class="n">${fmt(e.x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">אין דיווחים</p>'}</div>
+      ${tl.length ? `<div class="tbl-wrap tall"><table><thead><tr><th>תאריך דיווח</th><th>כיתה</th><th>מקומות</th><th class="n">מדווחות</th><th class="n">מאושרות</th><th class="n">ממתינות</th><th class="n">נדחו</th></tr></thead><tbody>${tl.slice().reverse().map(r => { const e = S.rdata[r.id][s.id]; return `<tr><td class="num">${fmtDate(r.uploadedAt)}</td><td>${esc(e.c || '')}</td><td class="tw">${esc((e.pl || []).join(', '))}</td><td class="n">${fmt(e.r)}</td><td class="n">${fmt(e.a)}</td><td class="n">${fmt(e.w)}</td><td class="n">${fmt(e.x)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">אין דיווחים</p>'}</div>
     <div class="panel grid g2"><h3 style="grid-column:1/-1">פרטים</h3>
       <label class="f">שם פרטי<input type="text" id="st-first" value="${esc(s.first||'')}"></label>
       <label class="f">שם משפחה<input type="text" id="st-last" value="${esc(s.last||'')}"></label>
@@ -2125,9 +2134,9 @@ document.addEventListener('toggle', e => { if (e.target && e.target.id === 'exp-
     card.innerHTML = `<h4>${esc(s.name)}</h4><div class="small muted">${esc(s.cls)} · ${TRACKS[s.track] || ''}${c.status ? ' · ' + (c.status === 'below' && c.missReq != null ? 'חסר ' + fmt(c.missReq) : STATUS[c.status]) : ''}</div>
       ${ns.length ? `<div class="notes">${ns.map(n => `<div class="note-item"><div class="meta"><span>${fmtDate(n.at)}</span></div><div class="txt">${esc(n.text.length > 220 ? n.text.slice(0, 220) + '…' : n.text)}</div></div>`).join('')}</div>${notesOf(s.id).length > 3 ? `<div class="small muted">ועוד ${notesOf(s.id).length - 3} עדכונים · לחצו על השם לכולם</div>` : ''}` : '<div class="small muted">אין עדכונים. לחצו על השם כדי להוסיף.</div>'}`;
     card.hidden = false;
-    const w = card.offsetWidth, h = card.offsetHeight;
-    card.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x - w / 2)) + 'px';
-    card.style.top = (y + 18 + h > window.innerHeight ? Math.max(8, y - h - 14) : y + 18) + 'px';
+    const w = card.offsetWidth, h = card.offsetHeight, r = el.getBoundingClientRect();
+    card.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
+    card.style.top = (r.bottom + 6 + h > window.innerHeight && r.top - h - 6 > 0 ? r.top - h - 6 : r.bottom + 6) + 'px';
   };
   document.addEventListener('mouseover', e => {
     if (!window.matchMedia('(hover: hover)').matches) return;
@@ -2136,7 +2145,7 @@ document.addEventListener('toggle', e => { if (e.target && e.target.id === 'exp-
     if (el === cur) return;
     cur = el; clearTimeout(timer);
     const x = e.clientX, y = e.clientY;
-    timer = setTimeout(() => { if (cur === el && document.body.contains(el)) show(el, x, y); }, 280);
+    timer = setTimeout(() => { if (cur === el && document.body.contains(el)) show(el, x, y); }, 200);
   });
   document.addEventListener('click', hide, true); window.addEventListener('scroll', hide, true); window.addEventListener('hashchange', hide);
 })();
