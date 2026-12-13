@@ -190,7 +190,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .gres button:hover,.gres button:focus-visible{background:var(--sunk)}
 .gres .sub{font-size:.8rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .ncount{display:inline-block;margin-inline-start:6px;font-size:.72rem;font-weight:700;padding:0 6px;border-radius:99px;background:var(--gold-soft);color:var(--gold);vertical-align:1px}
-.hovercard{position:fixed;z-index:60;width:min(380px,90vw);max-height:60vh;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0 / .12);padding:12px 14px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.hovercard{position:fixed;z-index:60;width:min(380px,90vw);max-height:70vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgb(0 0 0 / .12);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.hc-add{display:flex;gap:6px;align-items:flex-end}
+.hc-add textarea{flex:1;min-height:0;height:auto;resize:vertical;font-size:.9rem;padding:6px 8px}
 .hovercard h4{margin:0;font-family:var(--f-head);font-size:1.05rem}
 .notes{display:flex;flex-direction:column;gap:8px}
 .note-item{border-inline-start:3px solid var(--gold-line);padding:2px 10px 4px;display:flex;flex-direction:column;gap:2px}
@@ -673,7 +675,7 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'אתר · גרסה 28';
+const APP_VERSION = 'אתר · גרסה 29';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
@@ -2124,31 +2126,51 @@ document.addEventListener('change', async e => {
 }));
 window.addEventListener('hashchange', () => { S.ui.confirm = null; S.ui.student = null; S.ui.navOpen = false; render(); window.scrollTo(0, 0); });
 document.addEventListener('toggle', e => { if (e.target && e.target.id === 'exp-custom') S.ui.expCustom = e.target.open; }, true);
+/* hover window on any student name: latest updates, plus a box to add one without opening the card */
 (function(){
-  let card = null, timer = 0, cur = null;
-  const hide = () => { clearTimeout(timer); cur = null; if (card) card.hidden = true; };
-  const show = (el, x, y) => {
-    const s = S.roster[el.dataset.id]; if (!s || S.ui.student) return;
-    const c = S.C[s.id] || {}, ns = notesOf(s.id).slice(0, 3);
-    if (!card) { card = document.createElement('div'); card.className = 'hovercard'; card.setAttribute('role', 'tooltip'); document.body.appendChild(card); }
+  let card = null, openT = 0, closeT = 0, cur = null, sid = null, inCard = false;
+  const close = () => { clearTimeout(openT); clearTimeout(closeT); cur = null; sid = null; if (card) card.hidden = true; };
+  const closeSoon = () => { clearTimeout(closeT); closeT = setTimeout(() => { if (!inCard && !(card && card.contains(document.activeElement) && document.activeElement.value)) close(); }, 350); };
+  const fill = () => {
+    const s = S.roster[sid]; if (!s) return close();
+    const c = S.C[s.id] || {}, all = notesOf(s.id), ns = all.slice(0, 3);
     card.innerHTML = `<h4>${esc(s.name)}</h4><div class="small muted">${esc(s.cls)} · ${TRACKS[s.track] || ''}${c.status ? ' · ' + (c.status === 'below' && c.missReq != null ? 'חסר ' + fmt(c.missReq) : STATUS[c.status]) : ''}</div>
-      ${ns.length ? `<div class="notes">${ns.map(n => `<div class="note-item"><div class="meta"><span>${fmtDate(n.at)}</span></div><div class="txt">${esc(n.text.length > 220 ? n.text.slice(0, 220) + '…' : n.text)}</div></div>`).join('')}</div>${notesOf(s.id).length > 3 ? `<div class="small muted">ועוד ${notesOf(s.id).length - 3} עדכונים · לחצו על השם לכולם</div>` : ''}` : '<div class="small muted">אין עדכונים. לחצו על השם כדי להוסיף.</div>'}`;
-    card.hidden = false;
+      <div class="hc-add"><textarea id="hc-text" placeholder="עדכון חדש…" rows="2"></textarea><button class="btn sm pri" type="button" id="hc-save">הוספה</button></div>
+      ${ns.length ? `<div class="notes">${ns.map(n => `<div class="note-item"><div class="meta"><span>${fmtDate(n.at)}</span></div><div class="txt">${esc(n.text.length > 220 ? n.text.slice(0, 220) + '…' : n.text)}</div></div>`).join('')}</div>${all.length > 3 ? `<div class="small muted">ועוד ${all.length - 3} עדכונים · לחצו על השם לכולם</div>` : ''}` : '<div class="small muted">אין עדכונים עדיין.</div>'}`;
+    const ta = card.querySelector('#hc-text'), btn = card.querySelector('#hc-save');
+    const save = async () => {
+      const text = ta.value.trim(); if (!text) return ta.focus();
+      btn.disabled = true;
+      try { await P.saveNote({id: uid('n'), sid, at: Date.now(), text, created: Date.now()}); toast('העדכון נשמר'); needsCalc = true; recalc(); fill(); render(); }
+      catch (e) { btn.disabled = false; toast('השמירה נכשלה: ' + (e?.message || e?.code || e)); }
+    };
+    btn.onclick = save;
+    ta.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); } if (e.key === 'Escape') close(); };
+  };
+  const show = (el) => {
+    const id = el.dataset.id; if (!S.roster[id] || S.ui.student) return;
+    if (!card) {
+      card = document.createElement('div'); card.className = 'hovercard'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'עדכונים'); document.body.appendChild(card);
+      card.addEventListener('pointerenter', () => { inCard = true; clearTimeout(closeT); });
+      card.addEventListener('pointerleave', () => { inCard = false; closeSoon(); });
+    }
+    sid = id; fill(); card.hidden = false;
     const w = card.offsetWidth, h = card.offsetHeight, r = el.getBoundingClientRect();
     card.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
-    card.style.top = (r.bottom + 6 + h > window.innerHeight && r.top - h - 6 > 0 ? r.top - h - 6 : r.bottom + 6) + 'px';
+    card.style.top = (r.bottom + 4 + h > window.innerHeight && r.top - h - 4 > 0 ? r.top - h - 4 : r.bottom + 4) + 'px';
   };
-  /* any mouse pointer opens it (touch screens open the full card on tap instead) */
   document.addEventListener('pointerover', e => {
     if (e.pointerType && e.pointerType !== 'mouse') return;
+    if (card && card.contains(e.target)) return;
     const el = e.target.closest && e.target.closest('[data-act="open-student"]');
-    if (!el || el.closest('.gres') || el.closest('.drawer')) { if (!el) hide(); return; }
-    if (el === cur) return;
-    cur = el; clearTimeout(timer);
-    const x = e.clientX, y = e.clientY;
-    timer = setTimeout(() => { if (cur === el && document.body.contains(el)) show(el, x, y); }, 200);
+    if (!el || el.closest('.gres') || el.closest('.drawer')) { if (cur) { cur = null; clearTimeout(openT); closeSoon(); } return; }
+    if (el === cur) { clearTimeout(closeT); return; }
+    cur = el; clearTimeout(openT); clearTimeout(closeT);
+    openT = setTimeout(() => { if (cur === el && document.body.contains(el)) show(el); }, 200);
   });
-  document.addEventListener('click', hide, true); window.addEventListener('scroll', hide, true); window.addEventListener('hashchange', hide);
+  document.addEventListener('click', e => { if (card && !card.hidden && !card.contains(e.target)) close(); }, true);
+  window.addEventListener('scroll', e => { if (card && !card.contains(e.target)) close(); }, true);
+  window.addEventListener('hashchange', close);
 })();
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.ui.student) { S.ui.student = null; render(); } });
 
