@@ -183,6 +183,19 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:700}
 .nav a.ext{color:var(--gold);font-weight:600;border:1px dashed var(--gold-line);margin-top:6px}
 .nav .sep{height:1px;background:var(--line);margin:8px 6px}
+.gsearch{padding:0 4px 12px;position:relative}
+.gsearch input{width:100%}
+.gres{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.gres button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:start;border:0;background:none;padding:6px 8px;border-radius:8px;cursor:pointer;color:var(--ink);font:inherit;width:100%}
+.gres button:hover,.gres button:focus-visible{background:var(--sunk)}
+.gres .sub{font-size:.8rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ncount{display:inline-block;margin-inline-start:6px;font-size:.72rem;font-weight:700;padding:0 6px;border-radius:99px;background:var(--gold-soft);color:var(--gold);vertical-align:1px}
+.hovercard{position:fixed;z-index:60;width:min(340px,90vw);background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgb(0 0 0 / .14);padding:12px 14px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.hovercard h4{margin:0;font-family:var(--f-head);font-size:1.05rem}
+.notes{display:flex;flex-direction:column;gap:8px}
+.note-item{border-inline-start:3px solid var(--gold-line);padding:2px 10px 4px;display:flex;flex-direction:column;gap:2px}
+.note-item .meta{font-size:.78rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.note-item .txt{white-space:pre-wrap;line-height:1.45}
 .badge{font-size:.75rem;font-weight:700;padding:0 7px;border-radius:99px;background:var(--warn-soft);color:var(--warn)}
 main{padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-width:0}
 .wrap{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
@@ -412,7 +425,7 @@ const use = n => (window.claude && window.claude.use) ? window.claude.use(n).cat
 /* ================= state ================= */
 const S = {
   phase:'loading', demo:false, db:null, dl:null, mz:{snap:null, live:false, err:null, busy:false},
-  roster:{}, reports:[], rdata:{}, places:{}, lists:{}, classes:{}, aliases:{}, settings:clone(DEFAULT_SETTINGS),
+  roster:{}, reports:[], rdata:{}, places:{}, lists:{}, classes:{}, aliases:{}, notes:{}, settings:clone(DEFAULT_SETTINGS),
   chunkJson:{}, C:{}, L:null, allLoaded:false,
   ui:{ cls:'', track:'', q:'', sort:'name', dir:1, sel:{}, student:null, confirm:null, classEdit:null,
        trkTab:'change', trkFilter:'all', trkGrade:'', anom:'jump', excGrade:'', excTrack:'', excAll:false,
@@ -470,6 +483,7 @@ const P = {
   savePlace: p => P.put('places', p.id, p, S.places), deletePlace: id => P.del('places', id, S.places),
   saveList: l => P.put('lists', l.id, l, S.lists), deleteList: id => P.del('lists', id, S.lists),
   saveClass: c => P.put('classes', c.key, c, S.classes),
+  saveNote: n => P.put('notes', n.id, n, S.notes), deleteNote: id => P.del('notes', id, S.notes),
   async saveAliases(){ if (live()) await S.db.doc('school/aliases').set({map: S.aliases}); },
   async saveSettings(){ if (live()) await S.db.doc('school/settings').set(S.settings); }
 };
@@ -600,6 +614,9 @@ function recalc(){
   for (const s of Object.values(S.roster)) {
     const c = C[s.id]; Object.assign(c, evalStudent(s, c.e, true)); c.hy = c.e ? c.h[s.grade] : null;
   }
+  S.notesBy = {};
+  Object.values(S.notes).forEach(n => { const k = resolveId(n.sid); (S.notesBy[k] ||= []).push(n); });
+  Object.values(S.notesBy).forEach(a => a.sort((x, y) => y.at - x.at));
   needsCalc = false;
 }
 function anomalies(){
@@ -656,7 +673,7 @@ function doRender(){
   const dr2 = document.querySelector('.drawer'); if (dr2) dr2.scrollTop = drScroll;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus({preventScroll:true}); try { sel && el.setSelectionRange(sel[0], sel[1]); } catch(e){} } }
 }
-const APP_VERSION = 'אתר · גרסה 25';
+const APP_VERSION = 'אתר · גרסה 26';
 window.addEventListener('error', e => { S.ui.fatal = (e.message || 'שגיאה') + (e.lineno ? ` (שורה ${e.lineno})` : ''); render(); });
 window.addEventListener('unhandledrejection', e => { const r = e.reason; S.ui.fatal = (r && (r.message || r.code)) || String(r); render(); });
 const NAV = [
@@ -682,15 +699,26 @@ function shell(){
     'reports-12':() => vReports(12), 'reports-11':() => vReports(11), 'reports-10':() => vReports(10)};
   const body = (views[r] || vHome)();
   return `<div class="app"><main><div class="wrap">${S.demo ? `<div class="demo"><span>מצב הדגמה: הנתונים כאן לדוגמה בלבד ואינם נשמרים.</span>${S.db ? '<button class="btn sm" data-act="exit-demo">יציאה מההדגמה</button>' : ''}</div>` : ''}${S.ui.busy ? `<div class="note">${esc(S.ui.busy)}</div>` : ''}${S.ui.fatal ? `<div class="note err row" style="justify-content:space-between"><span dir="auto">אירעה שגיאה: ${esc(S.ui.fatal)} · ${APP_VERSION}</span><button class="btn sm" data-act="clear-fatal">סגירה</button></div>` : ''}${body}</div></main>
-    <aside class="rail${S.ui.navOpen ? ' open' : ''}"><div class="brand"><b>שעות התנדבות</b><span>מעקב ומלגה · שנת ${syLabel(SY())} · ${APP_VERSION}</span></div><nav class="nav" aria-label="ניווט">${nav}</nav></aside></div>
+    <aside class="rail${S.ui.navOpen ? ' open' : ''}"><div class="brand"><b>שעות התנדבות</b><span>מעקב ומלגה · שנת ${syLabel(SY())} · ${APP_VERSION}</span></div>${globalSearch()}<nav class="nav" aria-label="ניווט">${nav}</nav></aside></div>
     <button class="btn navbtn" data-act="nav-open" aria-label="פתיחת התפריט">☰ תפריט</button>${S.ui.navOpen ? '<div class="drawer-bg" data-act="nav-close" style="z-index:39"></div>' : ''}
     ${S.ui.student ? drawer() : ''}${S.ui.toast ? `<div class="toast" role="status">${esc(S.ui.toast)}</div>` : ''}`;
+}
+/* search any student from every screen; results show the latest update */
+function globalSearch(){
+  const q = normName(S.ui.gq || '');
+  let res = '';
+  if (q.length >= 2) {
+    const hits = students().filter(s => normName(s.name).includes(q)).slice(0, 8);
+    res = `<div class="gres">${hits.map(s => { const n = notesOf(s.id)[0]; return `<button data-act="open-student" data-id="${s.id}"><span><b>${esc(s.name)}</b> <span class="muted small">${esc(s.cls)}</span>${notesOf(s.id).length ? `<span class="ncount">${notesOf(s.id).length}</span>` : ''}</span><span class="sub">${n ? fmtDate(n.at) + ' · ' + esc(n.text.split('\n')[0]) : 'אין עדכונים'}</span></button>`; }).join('') || '<span class="small muted" style="padding:4px 8px">לא נמצא תלמיד בשם הזה</span>'}</div>`;
+  }
+  return `<div class="gsearch"><input type="search" id="g-q" data-in="gq" placeholder="חיפוש תלמיד/ה…" aria-label="חיפוש תלמיד" value="${esc(S.ui.gq || '')}" autocomplete="off">${res}</div>`;
 }
 function toast(msg){ S.ui.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { S.ui.toast = null; render(); }, 3400); }
 const confirmBtn = (key, label, act, extra='') => S.ui.confirm === key
   ? `<button class="btn sm confirm" data-act="${act}" ${extra}>לחצו שוב לאישור</button>`
   : `<button class="btn sm danger" data-act="arm" data-key="${esc(key)}">${label}</button>`;
-const nameBtn = s => `<button class="linkish" data-act="open-student" data-id="${s.id}">${esc(s.name)}</button>`;
+const notesOf = sid => (S.notesBy && S.notesBy[sid]) || [];
+const nameBtn = s => { const n = notesOf(s.id).length; return `<button class="linkish" data-act="open-student" data-id="${s.id}">${esc(s.name)}${n ? `<span class="ncount" title="${n} עדכונים">${n}</span>` : ''}</button>`; };
 const noReports = () => `<div class="panel empty"><p>עדיין לא הועלה אף דוח.</p><a class="btn pri" href="#reports-12">העלאת דוח ראשון</a></div>`;
 const barColor = st => `var(--${st==='exc'?'gold':st==='pot'?'accent':st==='req'?'up':'down'})`;
 const placesText = s => (s.places || []).join(', ');
@@ -1798,7 +1826,7 @@ function vPrefs(){
       <p class="small muted" style="margin:0">הקישורים מופיעים בתפריט הניווט ונפתחים בלשונית חדשה. יש להזין כתובת שמתחילה ב־https. הכניסה למערכות עצמן נעשית עם פרטי ההזדהות שלך באתר שלהן.</p></div>
   </div>
   <div class="panel" style="display:flex;flex-direction:column;gap:10px"><h2>גיבוי ושחזור</h2>
-    <p class="muted" style="margin:0">קובץ גיבוי מלא כולל את כל הנתונים: תלמידים, כל הדוחות, כיתות, מקומות, רשימות, הגדרות ודיווחי הממצים. אפשר לשחזר ממנו את המערכת כאן או בגרסת האתר.</p>
+    <p class="muted" style="margin:0">קובץ גיבוי מלא כולל את כל הנתונים: תלמידים, כל הדוחות, העדכונים על התלמידים, כיתות, מקומות, רשימות, הגדרות ודיווחי הממצים. אפשר לשחזר ממנו את המערכת כאן או בגרסת האתר.</p>
     <div class="row"><button class="btn pri" data-act="backup-dl">הורדת גיבוי מלא</button>
       <label class="f" style="flex-direction:row;align-items:center;gap:8px">שחזור מקובץ גיבוי:<input type="file" id="restore-in" accept=".json,application/json"></label></div>
     ${S.ui.restore ? `<div class="note warn row" style="justify-content:space-between"><span>${esc(S.ui.restore.summary)}. השחזור כותב את הנתונים מהקובץ על הנתונים הקיימים באותם מזהים.</span><span class="row">${confirmBtn('restore', 'שחזור הנתונים', 'restore-go')}<button class="btn sm" data-act="restore-cancel">ביטול</button></span></div>` : ''}</div>
@@ -1810,13 +1838,13 @@ function vPrefs(){
 async function buildBackup(){
   await ensureData(true);
   return {app: 'hitnadvut', format: 1, exportedAt: Date.now(), roster: Object.values(S.roster), reports: S.reports, rdata: S.rdata,
-    places: Object.values(S.places), lists: Object.values(S.lists), classes: Object.values(S.classes), aliases: S.aliases, settings: S.settings, mamatz: S.mz.snap || null};
+    places: Object.values(S.places), lists: Object.values(S.lists), classes: Object.values(S.classes), aliases: S.aliases, settings: S.settings, mamatz: S.mz.snap || null, notes: Object.values(S.notes)};
 }
 async function readRestoreFile(f){
   try {
     const obj = JSON.parse(await f.text());
     if (!obj || obj.app !== 'hitnadvut' || !Array.isArray(obj.roster) || !Array.isArray(obj.reports)) throw new Error('זה לא קובץ גיבוי של המערכת');
-    S.ui.restore = {obj, summary: `בקובץ: ${obj.roster.length} תלמידים, ${obj.reports.length} דוחות, ${(obj.classes || []).length} כיתות, ${(obj.places || []).length} מקומות · נוצר ${fmtDT(obj.exportedAt)}`};
+    S.ui.restore = {obj, summary: `בקובץ: ${obj.roster.length} תלמידים, ${obj.reports.length} דוחות, ${(obj.classes || []).length} כיתות, ${(obj.places || []).length} מקומות, ${(obj.notes || []).length} עדכונים · נוצר ${fmtDT(obj.exportedAt)}`};
   } catch (e) { S.ui.restore = null; toast('לא הצלחתי לקרוא את קובץ הגיבוי: ' + (e.message || e)); }
   render();
 }
@@ -1831,6 +1859,7 @@ async function restoreBackup(obj){
     for (const p of obj.places || []) await P.savePlace(p);
     for (const l of obj.lists || []) await P.saveList(l);
     for (const c of obj.classes || []) await P.saveClass(c);
+    for (const n of obj.notes || []) await P.saveNote(n);
     S.aliases = obj.aliases || {}; await P.saveAliases();
     if (obj.settings) { S.settings = {...clone(DEFAULT_SETTINGS), ...obj.settings}; await P.saveSettings(); }
     if (obj.mamatz && live()) { S.mz.snap = obj.mamatz; await W(() => S.db.doc('school/mamatz').set(obj.mamatz)); }
@@ -1868,6 +1897,10 @@ function drawer(){
       <div class="kpi"><span class="l">ממתינות</span><span class="v">${fmt(c.w)}</span></div><div class="kpi"><span class="l">נדחו</span><span class="v">${fmt(c.x)}</span></div>
       <div class="kpi"><span class="l">שינוי אחרון</span><span class="v" style="font-size:1rem;padding-top:8px">${deltaPill(c) || '—'}</span></div>
       <div class="kpi"><span class="l">רצף ללא שינוי</span><span class="v">${c.streak}</span></div></div>
+    <div class="panel" style="display:flex;flex-direction:column;gap:10px;border-color:var(--gold-line)"><h3>עדכונים${notesOf(s.id).length ? ` (${notesOf(s.id).length})` : ''}</h3>
+      <div class="row" style="align-items:flex-end"><textarea id="note-new" placeholder="מה היה עם התלמיד/ה? למשל: התחיל להתנדב במד״א, מחכה לאישור הורים…" style="min-height:64px;flex:1"></textarea>
+        <div style="display:flex;flex-direction:column;gap:6px"><input type="date" id="note-date" value="${new Date().toISOString().slice(0, 10)}" aria-label="תאריך העדכון"><button class="btn pri" data-act="note-add">הוספת עדכון</button></div></div>
+      <div class="notes">${notesOf(s.id).map(n => `<div class="note-item"><div class="meta"><span>${fmtDate(n.at)}</span>${confirmBtn('nt:' + n.id, 'מחיקה', 'note-del', `data-id="${n.id}"`)}</div><div class="txt">${esc(n.text)}</div></div>`).join('') || '<p class="muted small" style="margin:0">אין עדכונים עדיין.</p>'}</div></div>
     <div class="panel"><h3 style="margin-bottom:8px">שעות לפי שנת לימוד</h3><div class="tbl-wrap"><table><thead><tr><th>שנה עברית</th><th>שנה לועזית</th><th>שכבה</th><th class="n">שעות</th><th class="n">חסרות לחובה</th><th class="n">חסרות להצטיינות</th></tr></thead><tbody>
       ${years.map(y => { const g = gradeInYear(s, y), h = hoursForSY(s, y), m = missFor(s, g, h); return `<tr><td>${syLabel(y)}</td><td>${y+1}</td><td>${GR[g]}</td><td class="n"><b>${fmt(h)}</b></td><td class="n">${h == null ? '—' : fmt(m.req)}</td><td class="n">${h == null ? '—' : fmt(m.exc)}</td></tr>`; }).join('')}
     </tbody></table></div><p class="small muted" style="margin:6px 0 0">${ruleFor(s).count === '10' ? `שעות י׳: ${fmt(c.counted)} מתוך ${fmt(c.req)} הנדרשות לסיום` : `סה״כ ${fmt(c.total)} שעות מתוך יעד מצטבר של ${fmt(c.req)}`}${c.missExc ? ` · חסרות ${fmt(c.missExc)} להצטיינות` : ''}</p></div>
@@ -1891,6 +1924,15 @@ const A = {
   arm: t => { S.ui.confirm = t.dataset.key; render(); clearTimeout(A.armT); A.armT = setTimeout(() => { S.ui.confirm = null; render(); }, 5000); },
   demo: () => loadDemo(),
   'rep-tab': t => { S.ui.repTab = t.dataset.v; render(); },
+  'note-add': async () => {
+    const sid = S.ui.student, el = document.getElementById('note-new'), text = el ? el.value.trim() : '';
+    if (!sid || !text) return toast('כתבו קודם את העדכון');
+    const dv = document.getElementById('note-date').value, day = dv ? new Date(dv + 'T12:00:00').getTime() : Date.now();
+    const sameDay = dv === new Date().toISOString().slice(0, 10);
+    await P.saveNote({id: uid('n'), sid, at: sameDay ? Date.now() : day, text, created: Date.now()});
+    el.value = ''; toast('העדכון נשמר'); dirty();
+  },
+  'note-del': async t => { S.ui.confirm = null; await P.deleteNote(t.dataset.id); toast('העדכון נמחק'); dirty(); },
   'mz-cat': t => { S.ui.mzCat = t.dataset.v; render(); },
   'mz-grade': t => { S.ui.mzGrade = t.dataset.v; S.ui.mzCls = ''; render(); },
   'mz-refresh': () => mzRefresh(),
@@ -2032,6 +2074,7 @@ document.addEventListener('input', e => {
   else if (t.dataset.in === 'exp-q') { u.exp.q = t.value; render(); }
   else if (t.dataset.in === 'listQ') { u.listQ = t.value; render(); }
   else if (t.dataset.in === 'mzQ') { u.mzQ = t.value; render(); }
+  else if (t.dataset.in === 'gq') { u.gq = t.value; render(); }
   else if (t.dataset.cmp === 'text') { u.cmp.text = t.value; clearTimeout(A.cmpT); A.cmpT = setTimeout(render, 350); }
   else if (t.dataset.pl && u.placeEdit) u.placeEdit[t.dataset.pl] = t.value;
   else if (t.dataset.ce && u.classEdit) u.classEdit[t.dataset.ce] = t.value;
@@ -2072,6 +2115,31 @@ document.addEventListener('change', async e => {
 }));
 window.addEventListener('hashchange', () => { S.ui.confirm = null; S.ui.student = null; S.ui.navOpen = false; render(); window.scrollTo(0, 0); });
 document.addEventListener('toggle', e => { if (e.target && e.target.id === 'exp-custom') S.ui.expCustom = e.target.open; }, true);
+(function(){
+  let card = null, timer = 0, cur = null;
+  const hide = () => { clearTimeout(timer); cur = null; if (card) card.hidden = true; };
+  const show = (el, x, y) => {
+    const s = S.roster[el.dataset.id]; if (!s) return;
+    const c = S.C[s.id] || {}, ns = notesOf(s.id).slice(0, 3);
+    if (!card) { card = document.createElement('div'); card.className = 'hovercard'; card.setAttribute('role', 'tooltip'); document.body.appendChild(card); }
+    card.innerHTML = `<h4>${esc(s.name)}</h4><div class="small muted">${esc(s.cls)} · ${TRACKS[s.track] || ''}${c.status ? ' · ' + (c.status === 'below' && c.missReq != null ? 'חסר ' + fmt(c.missReq) : STATUS[c.status]) : ''}</div>
+      ${ns.length ? `<div class="notes">${ns.map(n => `<div class="note-item"><div class="meta"><span>${fmtDate(n.at)}</span></div><div class="txt">${esc(n.text.length > 220 ? n.text.slice(0, 220) + '…' : n.text)}</div></div>`).join('')}</div>${notesOf(s.id).length > 3 ? `<div class="small muted">ועוד ${notesOf(s.id).length - 3} עדכונים · לחצו על השם לכולם</div>` : ''}` : '<div class="small muted">אין עדכונים. לחצו על השם כדי להוסיף.</div>'}`;
+    card.hidden = false;
+    const w = card.offsetWidth, h = card.offsetHeight;
+    card.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, x - w / 2)) + 'px';
+    card.style.top = (y + 18 + h > window.innerHeight ? Math.max(8, y - h - 14) : y + 18) + 'px';
+  };
+  document.addEventListener('mouseover', e => {
+    if (!window.matchMedia('(hover: hover)').matches) return;
+    const el = e.target.closest && e.target.closest('[data-act="open-student"]');
+    if (!el || el.closest('.gres') || el.closest('.drawer')) { if (!el) hide(); return; }
+    if (el === cur) return;
+    cur = el; clearTimeout(timer);
+    const x = e.clientX, y = e.clientY;
+    timer = setTimeout(() => { if (cur === el && document.body.contains(el)) show(el, x, y); }, 280);
+  });
+  document.addEventListener('click', hide, true); window.addEventListener('scroll', hide, true); window.addEventListener('hashchange', hide);
+})();
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.ui.student) { S.ui.student = null; render(); } });
 
 /* ================= demo data (not saved) ================= */
@@ -2147,7 +2215,7 @@ function loadDemo(){
     ensureData().then(() => done('reports'), () => done('reports'));
   }, fail('reports'));
   const coll = (name, store) => db.collection(`${ROOT}/${name}`).onSnapshot(snap => { if (S.demo) return; const o = {}; snap.docs.forEach(d => o[d.id] = clone(d.data())); S[store] = o; done(name); }, fail(name));
-  coll('places', 'places'); coll('lists', 'lists'); coll('classes', 'classes');
+  coll('places', 'places'); coll('lists', 'lists'); coll('classes', 'classes'); coll('notes', 'notes');
   db.doc('school/mamatz').onSnapshot(snap => { if (S.demo || S.mz.live || !snap.exists) return; const d = clone(snap.data()); S.mz.snap = d; S.mz.lastJs = JSON.stringify(d.students || []); render(); }, () => {});
   db.doc('school/aliases').onSnapshot(snap => { if (S.demo) return; S.aliases = snap.exists ? clone(snap.data().map || {}) : {}; Object.values(S.rdata).forEach(applyAliases); done('aliases'); }, fail('aliases'));
   db.doc('school/settings').onSnapshot(snap => {
